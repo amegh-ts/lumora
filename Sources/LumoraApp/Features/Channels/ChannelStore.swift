@@ -56,8 +56,6 @@ final class ChannelStore: ObservableObject {
 
     /// Last channel watched, kept outside the lists so the empty screen can offer it without
     /// loading Live TV.
-    static var lastChannelName: String? { UserDefaults.standard.string(forKey: "lumora.tv.lastChannelName") }
-    static var lastChannelKey: String? { UserDefaults.standard.string(forKey: "lumora.tv.lastChannelKey") }
     var isLoaded: Bool { loaded }
 
     /// Frees the channel lists after Live TV is closed; they reload from disk when needed again.
@@ -310,10 +308,6 @@ final class ChannelStore: ObservableObject {
     var recentChannels: [Channel] { recent.compactMap { byKey[$0] } }
 
     func markWatched(_ channel: Channel) {
-        if !DebugMode.background {
-            UserDefaults.standard.set(channel.name, forKey: "lumora.tv.lastChannelName")
-            UserDefaults.standard.set(channel.key, forKey: "lumora.tv.lastChannelKey")
-        }
         loadIfNeeded()
         unavailable.remove(channel.key)
         recent.removeAll { $0 == channel.key }

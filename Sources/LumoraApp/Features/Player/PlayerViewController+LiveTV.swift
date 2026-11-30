@@ -149,30 +149,6 @@ extension PlayerViewController: ChannelPanelDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: work)
     }
 
-    /// Empty screen "Continue watching": loads Live TV, then tunes once the lists are in.
-    func continueLastChannel() {
-        guard let key = ChannelStore.lastChannelKey else { return }
-        let store = ChannelStore.shared
-        store.loadIfNeeded()
-        if let channel = store.channel(forKey: key) {
-            liveTV.ring = store.recentChannels
-            liveTV.ringTitle = "Recent"
-            tune(to: channel)
-            return
-        }
-        osd.show("Loading channels…", symbol: "tv", duration: 2)
-        continueChannelCancellable = store.$all
-            .filter { !$0.isEmpty }
-            .first()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                guard let self, let channel = store.channel(forKey: key) else { return }
-                self.liveTV.ring = store.recentChannels
-                self.liveTV.ringTitle = "Recent"
-                self.tune(to: channel)
-            }
-    }
-
     // MARK: Number entry
 
     /// Typing a number tunes to that channel after a short pause, like a TV remote.

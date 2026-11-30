@@ -119,6 +119,23 @@ enum SettingsPanes {
                         control: Form.toggle(
                             { settings.rememberLastPosition }, { settings.rememberLastPosition = $0 })),
                     Form.row(
+                        "History", detail: "What you played, where you left off and your bookmarks.",
+                        control: Form.button("Clear History…") {
+                            guard let window = SettingsWindowController.shared.window else { return }
+                            let alert = NSAlert()
+                            alert.alertStyle = .warning
+                            alert.messageText = "Clear your history?"
+                            alert.informativeText =
+                                "Lumora forgets everything you played, where you left off and your bookmarks. Your files aren't touched."
+                            alert.addButton(withTitle: "Clear History")
+                            alert.addButton(withTitle: "Cancel")
+                            alert.buttons.first?.hasDestructiveAction = true
+                            alert.beginSheetModal(for: window) { response in
+                                guard response == .alertFirstButtonReturn else { return }
+                                MainActor.assumeIsolated { LibraryStore.shared.removeAll() }
+                            }
+                        }),
+                    Form.row(
                         "Play next item automatically",
                         control: Form.toggle(
                             { settings.autoplayNext }, { settings.autoplayNext = $0 })),

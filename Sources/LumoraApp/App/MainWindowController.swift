@@ -12,8 +12,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
     var onClose: ((MainWindowController) -> Void)?
 
-    /// Only the first player window can own this name; extra windows cascade from the existing one.
-    static let frameAutosaveName = "LumoraPlayerWindow"
+    private static let homeSizeKey = "lumora.homeWindowSize"
+    private static let defaultHomeSize = NSSize(width: 800, height: 500)
+
+    /// The remembered home-screen size, kept within sane limits (a bad value falls back).
+    private static var homeSize: NSSize {
+        guard let saved = UserDefaults.standard.array(forKey: homeSizeKey) as? [Double], saved.count == 2,
+            saved[0] >= 420, saved[1] >= 260, saved[0] <= 6000, saved[1] <= 4000
+        else { return defaultHomeSize }
+        return NSSize(width: saved[0], height: saved[1])
+    }
 
     private static var debugRenderer: VideoRenderer? {
         #if DEBUG
@@ -60,11 +68,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         window.delegate = self
         contentViewController = playerViewController
-        window.setContentSize(NSSize(width: 1040, height: 620))
-        if !window.setFrameUsingName(Self.frameAutosaveName) {
-            window.center()
+        // Opens at the size the user last dragged the home screen to (default 800x500), centred.
+        // Sizes the window takes to fit a video are never remembered, or the next launch would
+        // come back in that video's shape. Extra windows cascade from the first.
+        window.setContentSize(Self.homeSize)
+        window.center()
+        if let screen = NSScreen.main {
+            // A size saved on a bigger display still has to fit this one.
+            window.setFrame(window.constrainFrameRect(window.frame, to: screen), display: false)
         }
-        window.setFrameAutosaveName(Self.frameAutosaveName)
         playerViewController.applyInitialVolume()
     }
 
@@ -78,6 +90,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
             return
         }
         super.showWindow(sender)
+    }
+
+    /// Remembers a size the user dragged on the home screen (nothing loaded, not mini, not full
+    /// screen). Live resize only fires for drags, not for the window fitting itself to a video.
+    func windowDidEndLiveResize(_ notification: Notification) {
+        guard let window, !engine.hasMedia, playerViewController.miniPlayerRestoreFrame == nil,
+            !window.styleMask.contains(.fullScreen)
+        else { return }
+        let size = window.contentRect(forFrameRect: window.frame).size
+        UserDefaults.standard.set([size.width, size.height], forKey: Self.homeSizeKey)
     }
 
     func windowWillEnterFullScreen(_ notification: Notification) {

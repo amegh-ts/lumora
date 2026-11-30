@@ -5,9 +5,6 @@ final class EmptyStateView: NSView {
     var onOpenFile: (() -> Void)?
     var onOpenURL: (() -> Void)?
     var onOpenRecent: ((URL) -> Void)?
-    var onLiveTV: (() -> Void)?
-    var onContinueChannel: (() -> Void)?
-    private let continueChannelButton = NSButton(title: "", target: nil, action: nil)
 
     private let iconView = NSImageView()
     private let titleLabel = HUD.label(size: 22, weight: .semibold)
@@ -33,6 +30,21 @@ final class EmptyStateView: NSView {
     private func build() {
         translatesAutoresizingMaskIntoConstraints = false
         appearance = NSAppearance(named: .darkAqua)
+
+        // Frosted glass behind the start screen: the desktop shows through, blurred, like other
+        // macOS players. It sits under everything else and covers the black video area.
+        let glass = NSVisualEffectView()
+        glass.material = .hudWindow
+        glass.blendingMode = .behindWindow
+        glass.state = .active
+        glass.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(glass)
+        NSLayoutConstraint.activate([
+            glass.leadingAnchor.constraint(equalTo: leadingAnchor),
+            glass.trailingAnchor.constraint(equalTo: trailingAnchor),
+            glass.topAnchor.constraint(equalTo: topAnchor),
+            glass.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
 
         iconView.image = HUD.symbol("play.rectangle.on.rectangle", size: 44, weight: .light)
         iconView.contentTintColor = HUD.secondaryText
@@ -70,17 +82,8 @@ final class EmptyStateView: NSView {
         let urlButton = NSButton(title: "Open URL…", target: self, action: #selector(openURL))
         urlButton.bezelStyle = .rounded
         urlButton.controlSize = .large
-        let tvButton = NSButton(title: "Live TV", target: self, action: #selector(liveTV))
-        tvButton.bezelStyle = .rounded
-        tvButton.controlSize = .large
-        tvButton.image = NSImage(systemSymbolName: "tv", accessibilityDescription: nil)
-        tvButton.imagePosition = .imageLeading
-        continueChannelButton.bezelStyle = .inline
-        continueChannelButton.target = self
-        continueChannelButton.action = #selector(continueChannel)
-        continueChannelButton.isHidden = true
-        let buttons = NSStackView(views: [openButton, urlButton, tvButton])
-        hintLabel.stringValue = "⌘O Open   ·   ⌘U Link   ·   ⇧⌘T Live TV   ·   ⌘/ Shortcuts"
+        let buttons = NSStackView(views: [openButton, urlButton])
+        hintLabel.stringValue = "⌘O Open   ·   ⌘U Link   ·   ⌘/ Shortcuts"
         hintLabel.alignment = .center
         buttons.spacing = 10
 
@@ -89,7 +92,7 @@ final class EmptyStateView: NSView {
         recentStack.alignment = .leading
         recentStack.spacing = 2
 
-        let stack = NSStackView(views: [iconView, titleLabel, subtitleLabel, errorCard, buttons, hintLabel, continueChannelButton, recentHeader, recentStack])
+        let stack = NSStackView(views: [iconView, titleLabel, subtitleLabel, errorCard, buttons, hintLabel, recentHeader, recentStack])
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 10
@@ -119,20 +122,6 @@ final class EmptyStateView: NSView {
         errorLabel.stringValue = message ?? ""
         errorLabel.isHidden = message == nil
         errorCard.isHidden = message == nil
-    }
-
-    /// "Continue watching <channel>" under the buttons, when a channel was watched before.
-    func setLastChannel(_ name: String?) {
-        continueChannelButton.isHidden = name == nil
-        continueChannelButton.title = name.map { "▶︎ Continue watching \($0)" } ?? ""
-    }
-
-    @objc private func liveTV() {
-        onLiveTV?()
-    }
-
-    @objc private func continueChannel() {
-        onContinueChannel?()
     }
 
     func setDropTarget(_ active: Bool) {
