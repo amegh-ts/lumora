@@ -86,14 +86,6 @@ final class LibraryStore: ObservableObject {
         save()
     }
 
-    func continueWatching(limit: Int = 12) -> [LibraryRecord] {
-        records.values
-            .filter { !$0.watched && $0.resumeTime > 30 && $0.duration > 0 }
-            .sorted { $0.lastPlayed > $1.lastPlayed }
-            .prefix(limit)
-            .map { $0 }
-    }
-
     func recent(limit: Int = 24) -> [LibraryRecord] {
         records.values
             .sorted { $0.lastPlayed > $1.lastPlayed }

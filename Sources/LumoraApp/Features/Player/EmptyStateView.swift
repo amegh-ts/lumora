@@ -76,6 +76,8 @@ final class EmptyStateView: NSView {
         tvButton.image = NSImage(systemSymbolName: "tv", accessibilityDescription: nil)
         tvButton.imagePosition = .imageLeading
         continueChannelButton.bezelStyle = .inline
+        continueChannelButton.image = NSImage(systemSymbolName: "tv", accessibilityDescription: "Live TV")
+        continueChannelButton.imagePosition = .imageLeading
         continueChannelButton.target = self
         continueChannelButton.action = #selector(continueChannel)
         continueChannelButton.isHidden = true
@@ -124,7 +126,7 @@ final class EmptyStateView: NSView {
     /// "Continue watching <channel>" under the buttons, when a channel was watched before.
     func setLastChannel(_ name: String?) {
         continueChannelButton.isHidden = name == nil
-        continueChannelButton.title = name.map { "▶︎ Continue watching \($0)" } ?? ""
+        continueChannelButton.title = name.map { "Back to \($0)" } ?? ""
     }
 
     @objc private func liveTV() {
@@ -139,21 +141,32 @@ final class EmptyStateView: NSView {
         isDropTarget = active
     }
 
+    /// Unfinished items to continue, with the time left and a progress bar.
     func setRecent(_ records: [LibraryRecord]) {
         recentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let items = records.prefix(4)
         recentHeader.isHidden = items.isEmpty
         recentStack.isHidden = items.isEmpty
         for record in items {
-            let progress = record.duration > 0 ? Int((record.resumeTime / record.duration * 100).rounded()) : 0
+            let progress = record.duration > 0 ? min(max(record.resumeTime / record.duration, 0), 1) : 0
             let button = RecentRowButton(
-                title: record.title,
-                detail: "\(TimeFormatter.string(record.resumeTime)) of \(TimeFormatter.string(record.duration)) · \(progress)%"
+                title: FriendlyTitle.make(record.title),
+                fullTitle: record.title,
+                detail: "\(Self.timeLeft(record.duration - record.resumeTime)) left",
+                progress: progress
             )
             let url = record.url
             button.onClick = { [weak self] in self?.onOpenRecent?(url) }
             recentStack.addArrangedSubview(button)
         }
+    }
+
+    /// "1 h 41 min", "41 min", "1 min".
+    private static func timeLeft(_ seconds: TimeInterval) -> String {
+        let minutes = max(1, Int((seconds / 60).rounded()))
+        if minutes < 60 { return "\(minutes) min" }
+        let rest = minutes % 60
+        return rest == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(rest) min"
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -182,11 +195,12 @@ private final class RecentRowButton: NSView {
     var onClick: (() -> Void)?
     private var trackingArea: NSTrackingArea?
 
-    init(title: String, detail: String) {
+    init(title: String, fullTitle: String, detail: String, progress: Double) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
         layer?.cornerRadius = 8
+        toolTip = fullTitle
         let icon = NSImageView(image: HUD.symbol("play.circle", size: 15) ?? NSImage())
         icon.contentTintColor = HUD.secondaryText
         // The icon keeps its size; a long title truncates instead of pushing it out.
@@ -194,11 +208,15 @@ private final class RecentRowButton: NSView {
         icon.setContentHuggingPriority(.required, for: .horizontal)
         let titleLabel = HUD.label(size: 13, weight: .medium)
         titleLabel.stringValue = title
-        titleLabel.lineBreakMode = .byTruncatingMiddle
+        titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let detailLabel = HUD.label(size: 11.5, color: HUD.secondaryText, monospaced: true)
+        // The title takes the free width, so every row's detail lines up on the right.
+        titleLabel.setContentHuggingPriority(.init(1), for: .horizontal)
+        let detailLabel = HUD.label(size: 11.5, color: HUD.secondaryText)
         detailLabel.stringValue = detail
+        detailLabel.alignment = .right
         detailLabel.setContentHuggingPriority(.required, for: .horizontal)
+        detailLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         let stack = NSStackView(views: [icon, titleLabel, detailLabel])
         stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -206,12 +224,37 @@ private final class RecentRowButton: NSView {
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 7),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -9),
             widthAnchor.constraint(equalToConstant: 420)
         ])
+        // A thin progress line under the title for unfinished items.
+        if progress > 0 {
+            let track = NSView()
+            track.wantsLayer = true
+            track.layer?.cornerRadius = 1
+            track.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.12).cgColor
+            let fill = NSView()
+            fill.wantsLayer = true
+            fill.layer?.cornerRadius = 1
+            fill.layer?.backgroundColor = HUD.accent.cgColor
+            track.translatesAutoresizingMaskIntoConstraints = false
+            fill.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(track)
+            track.addSubview(fill)
+            NSLayoutConstraint.activate([
+                track.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+                track.trailingAnchor.constraint(equalTo: detailLabel.trailingAnchor),
+                track.topAnchor.constraint(equalTo: stack.bottomAnchor, constant: 3),
+                track.heightAnchor.constraint(equalToConstant: 2),
+                fill.leadingAnchor.constraint(equalTo: track.leadingAnchor),
+                fill.topAnchor.constraint(equalTo: track.topAnchor),
+                fill.bottomAnchor.constraint(equalTo: track.bottomAnchor),
+                fill.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: progress)
+            ])
+        }
         setAccessibilityRole(.button)
-        setAccessibilityLabel("Resume \(title)")
+        setAccessibilityLabel("Resume \(title), \(detail)")
     }
 
     required init?(coder: NSCoder) {
@@ -259,5 +302,50 @@ private final class RecentRowButton: NSView {
         if bounds.contains(convert(event.locationInWindow, from: nil)) {
             onClick?()
         }
+    }
+}
+
+/// A readable name from a release-style file name, for the Recent list only:
+/// "@CiNEWOD_Thilakkam_2003_Malayalam_JC_WEB-DL_x265_HEVC" becomes "Thilakkam (2003)".
+/// Names that don't look like that are returned unchanged.
+enum FriendlyTitle {
+    private static let tags: Set<String> = [
+        "480p", "576p", "720p", "1080p", "1080i", "2160p", "4k", "uhd", "hdr", "hdr10", "dv", "sdr",
+        "x264", "x265", "h264", "h265", "hevc", "avc", "av1", "vp9", "10bit", "8bit",
+        "web", "webrip", "web-dl", "webdl", "bluray", "blu-ray", "brrip", "bdrip", "dvdrip", "hdrip", "hdtv", "remux",
+        "aac", "ac3", "eac3", "dts", "ddp", "dd", "atmos", "mp3", "opus", "esub", "esubs", "hc", "proper", "repack",
+        "mkv", "mp4", "avi", "mov", "webm", "m4v"
+    ]
+
+    static func make(_ name: String) -> String {
+        // A link saved before its real title was known.
+        if let url = URL(string: name), let host = url.host?.lowercased(), url.scheme?.hasPrefix("http") == true {
+            if host.hasSuffix("youtube.com") || host == "youtu.be" { return "YouTube video" }
+            return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        }
+        var words =
+            name
+            .replacingOccurrences(of: "[_.]+", with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "\\[[^\\]]*\\]", with: " ", options: .regularExpression)
+            .split(separator: " ")
+            .map(String.init)
+        // Uploader tags: "@Group" at the start.
+        while let first = words.first, first.hasPrefix("@") { words.removeFirst() }
+        guard !words.isEmpty else { return name }
+        // Everything from the first quality or source tag on is dropped.
+        let end = words.indices.dropFirst().first { tags.contains(words[$0].lowercased()) } ?? words.endIndex
+        // "Title 2003 Malayalam ..." or "Title (2003) ...": keep the title and the last year before the
+        // tags ("Blade Runner 2049 2017" stays "Blade Runner 2049 (2017)").
+        if let index = words[..<end].indices.dropFirst().last(where: { isYear(words[$0]) }) {
+            let year = words[index].trimmingCharacters(in: CharacterSet(charactersIn: "()"))
+            return words[..<index].joined(separator: " ") + " (\(year))"
+        }
+        return words[..<end].joined(separator: " ")
+    }
+
+    private static func isYear(_ word: String) -> Bool {
+        let digits = word.trimmingCharacters(in: CharacterSet(charactersIn: "()"))
+        guard digits.count == 4, let value = Int(digits) else { return false }
+        return (1920...2100).contains(value)
     }
 }
