@@ -26,7 +26,6 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
     var channelSkipWork: DispatchWorkItem?
     var controlsLeadingForPanel: NSLayoutConstraint!
     var liveTVUnloadWork: DispatchWorkItem?
-    var continueChannelCancellable: AnyCancellable?
     var bannerLeadingForPanel: NSLayoutConstraint!
     private lazy var pictureInPicture = makePictureInPicture()
     private var hasPictureInPicture = false
@@ -254,8 +253,6 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         miniControls.onExpand = { [weak self] in self?.toggleMiniPlayer(nil) }
         miniControls.onClose = { [weak self] in self?.view.window?.performClose(nil) }
         emptyState.onOpenFile = { [weak self] in self?.chooseFiles() }
-        emptyState.onLiveTV = { [weak self] in self?.setChannelPanel(visible: true) }
-        emptyState.onContinueChannel = { [weak self] in self?.continueLastChannel() }
         emptyState.onOpenURL = { [weak self] in self?.windowController?.promptForURL() }
         emptyState.onOpenRecent = { [weak self] url in self?.windowController?.open([url]) }
     }
@@ -652,7 +649,6 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         emptyState.isHidden = !showEmpty
         if showEmpty {
             emptyState.setRecent(resumableRecords())
-            emptyState.setLastChannel(ChannelStore.lastChannelName)
             scheduleLiveTVUnload()
             titleBar.title = ""
             view.window?.title = "Lumora"
