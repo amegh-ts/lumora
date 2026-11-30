@@ -12,9 +12,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
     var onClose: ((MainWindowController) -> Void)?
 
-    /// Only the first player window can own this name; extra windows cascade from the existing one.
-    static let frameAutosaveName = "LumoraPlayerWindow"
-
     private static var debugRenderer: VideoRenderer? {
         #if DEBUG
             return ProcessInfo.processInfo.environment["LUMORA_RENDERER"].flatMap(VideoRenderer.init(rawValue:))
@@ -60,11 +57,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         window.delegate = self
         contentViewController = playerViewController
+        // Always opens at the same size, centred: the window is resized to fit each video, so a
+        // remembered size would come back in a different shape every launch. Extra windows
+        // cascade from the first.
         window.setContentSize(NSSize(width: 1040, height: 620))
-        if !window.setFrameUsingName(Self.frameAutosaveName) {
-            window.center()
-        }
-        window.setFrameAutosaveName(Self.frameAutosaveName)
+        window.center()
         playerViewController.applyInitialVolume()
     }
 
