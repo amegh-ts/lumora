@@ -408,7 +408,7 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self, !self.engine.hasMedia else { return }
-                self.emptyState.setRecent(self.recentRecords())
+                self.emptyState.setRecent(self.resumableRecords())
             }
             .store(in: &cancellables)
 
@@ -651,7 +651,7 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         showingEmptyState = showEmpty
         emptyState.isHidden = !showEmpty
         if showEmpty {
-            emptyState.setRecent(recentRecords())
+            emptyState.setRecent(resumableRecords())
             emptyState.setLastChannel(ChannelStore.lastChannelName)
             scheduleLiveTVUnload()
             titleBar.title = ""
@@ -771,14 +771,13 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
     @objc func doubleSize(_ sender: Any?) { resizeWindow(toVideoScale: 2, maxFraction: 1) }
     @objc func fitToScreen(_ sender: Any?) { resizeWindow(toVideoScale: 100, maxFraction: 1) }
 
-    /// The four most recently played unfinished files and online videos. Finished ones stay in
-    /// Open Recent and the Library; live streams (HLS/TS/DASH links) have nothing to resume.
-    private func recentRecords() -> [LibraryRecord] {
-        let recent = library.recent(limit: 30).filter { record in
-            !record.watched && record.resumeTime > 30 && record.duration > 0
-                && (record.url.isFileURL || !["m3u8", "ts", "mpd", "m3u"].contains(record.url.pathExtension.lowercased()))
+    /// Up to four things to continue: files and online videos. Live streams (HLS/TS/DASH links)
+    /// have nothing to resume.
+    private func resumableRecords() -> [LibraryRecord] {
+        let resumable = library.continueWatching(limit: 30).filter { record in
+            record.url.isFileURL || !["m3u8", "ts", "mpd", "m3u"].contains(record.url.pathExtension.lowercased())
         }
-        return Array(recent.prefix(4))
+        return Array(resumable.prefix(4))
     }
 
     func saveProgress(force: Bool) {
