@@ -52,4 +52,9 @@ Details, signing and releasing: [docs/BUILDING.md](docs/BUILDING.md).
 
 - Issues and roadmap: [GitHub Issues](https://github.com/amegh-ts/lumora/issues)
 - Plan: [PLAN.md](PLAN.md) · Progress log: [PROGRESS.md](PROGRESS.md)
-- Third-party licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Security: [SECURITY.md](SECURITY.md)
+
+## License
+
+Lumora's own code is under the [MIT License](LICENSE). The bundled libraries keep their own licenses, listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
