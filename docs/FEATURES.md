@@ -61,7 +61,7 @@
 - Change channels with the control bar's channel up/down buttons, ⌘↑ / ⌘↓, Page Up / Page Down, by typing a channel number, or ⌫ for the previous channel. Channel up/down stays within the tab, category, country or search you picked from.
 - A TV-style banner shows logo, number, name, category, country and a favourite star on every switch; ⌘D adds the current channel to favourites.
 - Dead channels: picked directly, Lumora says so and stays; reached by channel up/down, it counts down and moves on (Stay Here cancels). Failed channels are dimmed for the session.
-- Favourites, recents and channel numbers survive list updates. Watching TV never replaces your playlist of files. Per-channel browser identity and referrer (#EXTVLCOPT) are sent. TV guide, IPTV logins and internet radio are planned (#45).
+- Favourites, recents and channel numbers survive list updates. Watching TV never replaces your playlist of files. Per-channel browser identity and referrer (#EXTVLCOPT) are sent.
 
 ## Crash reports
 - After a crash, Lumora offers on the next launch to open a pre-filled GitHub issue: Lumora and macOS versions, Mac model, renderer, crash reason and the crashed thread's stack, plus the last player messages. File names, titles, links and home-folder paths are removed, and nothing is sent unless you submit the issue. "Copy Report" is there for anyone without a GitHub account; the offer can be turned off in Settings › Advanced.
@@ -69,5 +69,6 @@
 ## Updates
 - Automatic, signed updates through Sparkle from GitHub Releases.
 
-## Not yet
-AirPlay video (#5), Chromecast/DLNA (#6), IPTV channel lists (#24), redesigned Library and Converter windows (#25), notarization (#2).
+## Not included
+- Not planned: AirPlay video, Chromecast, DLNA, a TV guide and IPTV provider logins.
+- Waiting on an Apple Developer account: notarization (#2).

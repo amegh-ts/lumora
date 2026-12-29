@@ -1,5 +1,8 @@
 # Lumora Implementation Progress
 
+> **History only.** This was the original progress log and doesn't describe the current app. See [docs](docs/README.md) and the
+> [issues](https://github.com/amegh-ts/lumora/issues).
+
 Last updated: 2026-11-24
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done, `[!]` blocked.

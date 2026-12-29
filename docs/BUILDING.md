@@ -37,7 +37,7 @@ build with newer Homebrew libraries, update `Scripts/brew-versions.txt`.
   with HDR/EDR output. Upstream mpv can't embed this output in another app's view on macOS, so
   `Scripts/patches/mpv-macvk-embed.py` (applied by `build-deps.sh`) lets the `wid` option name an `NSView` that mpv
   draws into. The app bundles `libMoltenVK.dylib` and its ICD manifest in `Contents/Resources/vulkan/icd.d`.
-- **OpenGL**: the libmpv render API into a `CAOpenGLLayer`. Selectable in Settings → Playback → Renderer, and used
+- **OpenGL**: the libmpv render API into a `CAOpenGLLayer`. Selectable in Settings → Video → Renderer, and used
   automatically if the Metal output fails to start (the player shows "Metal unavailable — using OpenGL").
 
 Because mpv's macOS video output synchronously hops to the main thread, the app never makes blocking libmpv calls
@@ -52,8 +52,8 @@ swift build
 
 `Package.swift` links `.build/deps/prefix` when it exists and falls back to Homebrew's libmpv otherwise.
 
-DEBUG builds read these environment variables (see `Sources/LumoraApp/Support/DebugHarness.swift`):
-`LUMORA_OPEN`, `LUMORA_SNAPSHOT_DIR`, `LUMORA_SNAPSHOT_STEPS`, `LUMORA_MUTE`, `LUMORA_GL_PROBE`, `LUMORA_MPV_LOG`.
+Run `Scripts/fetch-sparkle.sh` first if you skipped `Scripts/build-deps.sh`. Debug switches and how to check a change:
+[TESTING.md](TESTING.md).
 
 ## 3. App and DMG
 
@@ -68,7 +68,7 @@ The script refuses to run without the LGPL build unless `ALLOW_HOMEBREW_MPV=1` i
 ### Signing and notarization
 
 Without arguments the app is ad-hoc signed: it runs on the Mac that built it, and other Macs need
-right-click → Open the first time.
+System Settings → Privacy & Security → Open Anyway the first time.
 
 With a paid Apple Developer account:
 
@@ -112,7 +112,7 @@ Two GitHub Actions workflows:
 | Workflow | Runs on | What it does |
 |---|---|---|
 | **PR check** (`.github/workflows/pr-check.yml`) | every pull request | `Scripts/pr-check.sh`: swift-format lint, plist/entitlement validity, script syntax, release metadata (version bump, build number, `release-notes/X.Y.Z.md`, tag not taken) and a debug compile against Homebrew libmpv. No app or DMG build — a few minutes. |
-| **Release** (`.github/workflows/release.yml`) | push to `main` (i.e. after a merge) | Builds the LGPL libraries (cached), the app and the DMG. If the version in `Resources/Info.plist` has no tag yet, signs the update feed with the `SPARKLE_PRIVATE_KEY` secret and publishes GitHub release `vX.Y.Z` with the notes, DMG and `appcast.xml`. Otherwise it only builds. |
+| **Release** (`.github/workflows/release.yml`) | push to `main` (i.e. after a merge) | Builds the LGPL libraries (cached), the app and the DMG. If the version in `Resources/Info.plist` has no tag yet, signs the update feed with the `SPARKLE_PRIVATE_KEY` secret (`release` environment) and publishes GitHub release `vX.Y.Z` with the notes, DMG and `appcast.xml`. Otherwise it only builds. |
 
 Run the PR check locally before pushing:
 
@@ -132,10 +132,11 @@ Fix formatting with `swift format format -i -r Sources Package.swift`.
 
 ### One-time setup: update signing key in CI
 
-The Release workflow needs the Sparkle private key as a repository secret:
+The Release workflow reads the Sparkle private key from the `release` environment, which only `main` can use
+(Settings → Environments). Don't store it as a repository secret: a workflow on any branch could read it there.
 
 ```bash
 .build/deps/sparkle/bin/generate_keys --account lumora -x /tmp/lumora-key.txt \
-  && gh secret set SPARKLE_PRIVATE_KEY -R amegh-ts/lumora < /tmp/lumora-key.txt \
+  && gh secret set SPARKLE_PRIVATE_KEY -R amegh-ts/lumora --env release < /tmp/lumora-key.txt \
   && rm /tmp/lumora-key.txt
 ```

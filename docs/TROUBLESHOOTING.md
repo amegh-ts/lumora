@@ -1,89 +1,79 @@
 # Troubleshooting
 
-## `xcodebuild requires Xcode`
+## Using Lumora
 
-Exact message:
+### "Apple could not verify 'Lumora' is free of malware"
 
-```text
-xcode-select: error: tool 'xcodebuild' requires Xcode, but active developer directory '/Library/Developer/CommandLineTools' is a command line tools instance
-```
+Lumora isn't notarized yet. Click **Done**, then System Settings → Privacy & Security → **Open Anyway**. Only do this for
+a copy from the [Releases page](https://github.com/amegh-ts/lumora/releases).
 
-The SwiftPM baseline does not use `xcodebuild`. Use:
+### A YouTube or website link doesn't play
 
-```bash
-swift build
-Scripts/build-app.sh
-```
+Install yt-dlp with `brew install yt-dlp` and check that Settings › Tools says **Found**. If it used to work, run
+`brew upgrade yt-dlp`: sites change often and old versions stop working.
 
-Xcode is only needed for the final native stack in `PLAN.md`.
+### "Couldn't play …"
 
-## SwiftUI macro plugin error
+| Message | Try |
+|---|---|
+| The format isn't recognized or the file is damaged | Play it in another app to see whether the file is broken |
+| The file is missing, unreadable or damaged | Check that its drive is connected and that you can open the file |
+| The stream couldn't be opened | Check the link and your connection |
+| This kind of link isn't supported | Use a normal web or stream address, such as https:// or rtsp:// |
+| No audio output device is available | Pick another device in the Audio menu |
 
-Exact message:
+If the file plays elsewhere, please [report it](https://github.com/amegh-ts/lumora/issues/new/choose).
 
-```text
-external macro implementation type 'SwiftUIMacros.StateMacro' could not be found for macro 'State()'
-```
+### Black picture, wrong colours or stutter
 
-Cause: Command Line Tools cannot load the SwiftUI macro plugin. Current fix: panels and settings use AppKit. Do not reintroduce `@State` SwiftUI views without an Xcode toolchain.
+1. Settings › Video › Renderer: choose OpenGL, then open a new window.
+2. Turn off Hardware decoding and reopen the file.
 
-## Linker search-path warnings
+Mention which of these helped when you report it, with the details from Media Info (⌘I).
 
-Messages:
+### Picture in Picture is greyed out
 
-```text
-ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
-ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
-```
+It needs the Metal renderer and a video with a picture.
 
-These come from the Command Line Tools SDK configuration. Builds still succeed.
+### A Live TV channel is unavailable
 
-## Picture in Picture unavailable
+Free channels often go offline or are blocked in some countries. Lumora only plays the lists you add and can't fix a
+channel.
 
-Exact message:
+### Subtitle search fails
 
-```text
-Picture in Picture is not available in this build.
-```
+Check the API key in Settings › Subtitles. "Limiting requests" means waiting a minute.
 
-PiP uses a runtime `AVPlayerView` selector because the SDK bindings are unavailable. If the selector is missing, the action shows this message and leaves playback unchanged.
+### Convert Media says ffmpeg wasn't found
 
-## YouTube playback fails
+Install it with `brew install ffmpeg` or set its location in Settings › Tools.
 
-Exact message:
+## Building Lumora
 
-```text
-Install yt-dlp or set its path in Settings.
-```
+### `swift build` can't find `mpv/client.h` or `-lmpv`
 
-Install `yt-dlp` or set the correct executable path in Settings → Tools. Default path is `/opt/homebrew/bin/yt-dlp`.
+Run `brew install mpv`, or `Scripts/build-deps.sh` for the LGPL build.
 
-## Converter fails
+### Sparkle is missing
 
-`ffmpeg` is not bundled. Install it or set the correct executable path in Settings → Tools. Default path is `/opt/homebrew/bin/ffmpeg`.
+Run `Scripts/fetch-sparkle.sh`.
 
-Failure messages from `ffmpeg` are shown in the converter window, using the last eight stderr lines.
+### `Updates aren't available in this build`
 
-## OpenSubtitles search returns nothing
+Expected with `swift build`. Only packaged apps have an update feed.
 
-Requirements:
+### `external macro implementation type 'SwiftUIMacros.StateMacro' could not be found`
 
-- non-empty API key in Settings → Subtitles,
-- non-empty query,
-- valid language string such as `en`.
+The Command Line Tools don't include SwiftUI's macros. Lumora uses AppKit only, so don't add SwiftUI views.
 
-Failed requests return an empty list instead of an alert.
+### Linker warnings about search paths in `/Library/Developer/CommandLineTools`
 
-## Update check fails
+Harmless. The build still succeeds.
 
-Exact message:
+### `No such filter` from mpv
 
-```text
-Set a valid update feed URL in Settings.
-```
+The LGPL FFmpeg contains only the filters Lumora uses. Add the new one to `FFMPEG_FILTERS` in `Scripts/build-deps.sh`.
 
-Set an appcast URL in Settings → General. The checker expects simple XML with `<version>`, `<releaseNotes>` or `<description>`, and `<enclosure url="...">`.
+### PR check: "swift-format found issues"
 
-## Unsupported media
-
-A file may fail if AVFoundation lacks the codec or container support. Common examples include MKV, AV1, 10-bit HDR, VFR, 8K, and RTSP streams. This is a release blocker: Lumora must reach VLC/Elmedia-level format coverage before shipping. The required fix is the libmpv/LGPL-FFmpeg/libplacebo stack described in `PLAN.md`; it is not implemented yet.
+Run `swift format format -i -r Sources Package.swift`.

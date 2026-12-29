@@ -11,7 +11,7 @@ Bug reports, fixes and small improvements are welcome.
 
 What won't be accepted:
 
-- Built-in channel lists, IPTV services, provider logins or TV guides. Live TV only plays what the user adds.
+- More built-in channel lists, or any IPTV services, provider logins or TV guides. Live TV only plays what the user adds.
 - Features that noticeably grow the app's size or idle memory.
 - GPL or nonfree code or libraries. The bundled FFmpeg and libmpv must stay LGPL builds.
 
@@ -27,12 +27,15 @@ swift build
 ```
 
 Full LGPL build and packaging: [docs/BUILDING.md](docs/BUILDING.md).
-Code layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Code layout and rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Testing and debug switches: [docs/TESTING.md](docs/TESTING.md).
+
+Lumora uses AppKit only; SwiftUI views don't build with the command line tools.
 
 ## Send a change
 
 1. Fork the repository and create a branch from `develop`.
-2. Keep the pull request to one topic.
+2. Keep the pull request to one topic, and update the docs if behavior changes.
 3. Format and check:
 
    ```bash

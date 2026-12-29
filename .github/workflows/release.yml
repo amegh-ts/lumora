@@ -19,6 +19,9 @@ jobs:
   release:
     runs-on: macos-latest
     timeout-minutes: 90
+    # The update signing key lives in the "release" environment, which only main may use.
+    # Manual runs on other branches use no environment: they build without the key.
+    environment: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
     steps:
       - uses: actions/checkout@v7
         with:
