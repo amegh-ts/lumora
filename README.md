@@ -46,13 +46,21 @@ Scripts/build-deps.sh     # LGPL FFmpeg + libmpv, Sparkle
 Scripts/make-dmg.sh       # dist/Lumora.app and dist/Lumora-<version>.dmg
 ```
 
-Details, signing and releasing: [docs/BUILDING.md](docs/BUILDING.md).
+To only try a code change, the quicker setup in [CONTRIBUTING.md](CONTRIBUTING.md) is enough. Details, signing and
+releasing: [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Project
 
 - Issues and roadmap: [GitHub Issues](https://github.com/amegh-ts/lumora/issues)
-- Plan: [PLAN.md](PLAN.md) · Progress log: [PROGRESS.md](PROGRESS.md)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Security: [SECURITY.md](SECURITY.md)
+- Something not working: [Troubleshooting](docs/TROUBLESHOOTING.md)
+- What Lumora stores and sends: [Privacy](docs/PRIVACY.md)
+- All documentation: [docs](docs/README.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+
+## Contributing
+
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); it covers setup, what gets
+accepted and how to send a change. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

@@ -1,0 +1,60 @@
+# Testing and debugging
+
+There is no unit test target yet ([#13](https://github.com/amegh-ts/lumora/issues/13)). Changes are checked with the PR
+check, plus trying them in the app.
+
+## PR check
+
+```bash
+Scripts/pr-check.sh origin/develop
+```
+
+It lints formatting, validates property lists and scripts, checks release metadata and compiles a debug build. CI runs
+the same script.
+
+## Trying a change
+
+```bash
+swift build
+.build/debug/Lumora
+```
+
+Debug builds use the same settings and library as an installed Lumora.
+
+Try what your change touches, and for player changes at least:
+
+- a local file with several audio and subtitle tracks
+- seeking, pausing, full screen, mini player
+- closing the window while playing, then quitting
+- both renderers (`LUMORA_RENDERER=opengl` starts with OpenGL)
+- a web stream, if you touched loading or buffering
+
+## Debug switches
+
+Environment variables, read by debug builds only:
+
+| Variable | Effect |
+|---|---|
+| `LUMORA_OPEN=<path or http link>` | Open this at launch |
+| `LUMORA_MUTE=1` | Start muted (with `LUMORA_OPEN`) |
+| `LUMORA_BACKGROUND=1` | Never come to the front, and don't write the library |
+| `LUMORA_RENDERER=metal\|opengl` | Choose the renderer |
+| `LUMORA_MPV_LOG=1` | Print mpv's messages |
+| `LUMORA_MPV_OPTS="name=value;name=value"` | Override mpv options |
+| `LUMORA_TIMELINE=1` | Print timestamped stream events |
+| `LUMORA_SKIPS="8:10,12:-10"` | Skip +10 s at 8 s, then −10 s at 12 s |
+| `LUMORA_QUALITY="15:720"` | Switch the stream to 720p at 15 s |
+| `LUMORA_KEEP_CONTROLS=1` | Keep the control bar visible |
+| `LUMORA_SNAPSHOT_DIR=<folder>` | Save window pictures, then quit |
+| `LUMORA_SNAPSHOT_STEPS="2,5"` | When to take them, in seconds |
+| `LUMORA_SETTINGS_SHOTS=<folder>` | Save a picture of the Settings panes |
+| `LUMORA_CRASH_REPORT=<file.ips>` | Print the cleaned-up report made from a macOS crash file |
+
+Example:
+
+```bash
+LUMORA_BACKGROUND=1 LUMORA_MUTE=1 LUMORA_OPEN=~/Movies/test.mkv \
+LUMORA_SNAPSHOT_DIR=/tmp/shots LUMORA_SNAPSHOT_STEPS=2,5 .build/debug/Lumora
+```
+
+More switches for single features are described in comments in `Sources/LumoraApp/Support/DebugHarness.swift`.

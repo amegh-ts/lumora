@@ -1,0 +1,20 @@
+# Lumora documentation
+
+## Using Lumora
+
+- [Features](FEATURES.md)
+- [Keyboard shortcuts](KEYBOARD_SHORTCUTS.md)
+- [Settings](SETTINGS.md)
+- [Privacy](PRIVACY.md): what is stored, and when Lumora uses the network
+- [Troubleshooting](TROUBLESHOOTING.md)
+
+## Working on Lumora
+
+- [Contributing](../CONTRIBUTING.md): start here
+- [Architecture](ARCHITECTURE.md): how the code fits together
+- [Testing and debugging](TESTING.md)
+- [Building, packaging and releasing](BUILDING.md)
+- [Security policy](../SECURITY.md)
+- [Third-party licenses](../THIRD_PARTY_NOTICES.md)
+
+[PLAN.md](../PLAN.md) and [PROGRESS.md](../PROGRESS.md) are kept as history. They don't describe the current app.

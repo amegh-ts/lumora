@@ -1,5 +1,8 @@
 # Lumora — Build Plan
 
+> **History only.** This was the original plan and doesn't describe the current app. See [docs](docs/README.md) and the
+> [issues](https://github.com/amegh-ts/lumora/issues).
+
 Fast, reliable, small macOS video player. VLC-level format support, Elmedia-style UI.
 
 Platform: **macOS only** (Apple Silicon first). If Windows/Linux needed later, only the UI layer changes; engine stays.

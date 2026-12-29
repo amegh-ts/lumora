@@ -1,138 +1,123 @@
 # Architecture
 
-## Current baseline
-
-Lumora is an AppKit shell around an AVFoundation playback engine. It is intentionally dependency-free and builds with SwiftPM and Command Line Tools.
+Lumora is a Swift 6 AppKit app around libmpv. It is one SwiftPM executable with no SwiftUI. Sparkle is the only
+Swift-side dependency; everything about playing media comes from libmpv and FFmpeg.
 
 ```text
 AppDelegate
   ├─ MainMenu
-  ├─ MainWindowController
-  │   ├─ PlaybackEngine (AVPlayer)
+  ├─ MainWindowController          one per player window
+  │   ├─ PlaybackEngine            one libmpv instance
   │   ├─ PlaylistStore
   │   └─ PlayerViewController
-  │       ├─ VideoView (AVPlayerLayer)
-  │       ├─ ControlsOverlay
-  │       ├─ SubtitleOverlayView
+  │       ├─ VideoView             Metal, or OpenGLVideoView as fallback
+  │       ├─ ControlsOverlay, TimelineView, MiniControlsView
   │       ├─ PlaylistSidebar
-  │       └─ Picture-in-Picture helper view
-  ├─ SettingsWindowController
-  ├─ LibraryWindowController
-  ├─ SubtitleSearchWindowController
-  └─ ConverterWindowController
+  │       ├─ ChannelPanel, ChannelBanner   (Live TV)
+  │       └─ PictureInPicture
+  └─ Settings, Library, Subtitle Search, Converter, Media Info, Shortcuts windows
+
+Shared by all windows: SettingsStore, LibraryStore, ChannelStore, ThumbnailService, NowPlayingService, Updater
 ```
 
-## Final plan vs current implementation
+## Where things are
 
-| Layer | Plan | Current |
-|---|---|---|
-| UI | AppKit shell + SwiftUI panels | AppKit only |
-| Playback | libmpv wrapper | `AVPlayer` in `PlaybackEngine` |
-| Decode | FFmpeg LGPL + VideoToolbox | AVFoundation, indirect hardware decode |
-| Render | libplacebo `gpu-next` into `CAMetalLayer` | `AVPlayerLayer` |
-| Data | SQLite/GRDB | JSON files |
-| Updates | Sparkle | appcast polling |
-| Crash reports | Sentry/PLCrashReporter | local text logs |
+| Folder | Contents |
+|---|---|
+| `Sources/CMPV` | Module map that exposes libmpv's C headers to Swift |
+| `Sources/LumoraApp/App` | App lifecycle, main menu, player window |
+| `.../Features/Player` | Engine, video output, controls, Picture in Picture, Media Info |
+| `.../Features/Channels` | Live TV: list parsing, storage, panel, banner, logos |
+| `.../Features/Playlist` | Playlist, sidebar, M3U/PLS and YouTube playlist import |
+| `.../Features/Library` | Watch history, resume points, bookmarks |
+| `.../Features/Subtitles`, `.../Features/Network` | Subtitle files, OpenSubtitles |
+| `.../Features/Settings`, `.../Features/Converter`, `.../Features/Thumbnails`, `.../Features/Updates`, `.../Features/Help` | One feature each |
+| `.../Support` | File locations, Keychain, crash reports, size-capped downloads, debug switches |
+| `Resources` | `Info.plist`, entitlements |
+| `Scripts` | Library builds, packaging, checks |
 
-The playback/rendering gap is the reason the current build does not meet the VLC/Elmedia format-support requirement. Closing it requires replacing `PlaybackEngine` and `VideoView`, not adding codec checks around AVFoundation.
+## Startup
 
-## Startup flow
-
-1. `main.swift` configures `NSApplication` and installs `AppDelegate`.
-2. `AppDelegate.applicationDidFinishLaunching`:
-   - creates Application Support directories,
-   - installs the local crash reporter,
-   - warms `SettingsStore` and `LibraryStore`,
-   - installs the main menu,
-   - shows the main window,
-   - starts an update check when enabled.
-3. `MainWindowController` creates one `PlaybackEngine`, one `PlaylistStore`, and one `PlayerViewController` per window.
+1. `main.swift` creates the application and `AppDelegate`.
+2. `AppDelegate` creates the data folders, installs crash handling, loads settings and library, builds the menu and
+   opens a player window.
+3. Sparkle starts if the app has an update feed. Builds run with `swift build` don't.
+4. After 1.5 s Lumora offers to report a previous crash, or on first launch to become the default player.
 
 ## Opening media
 
-`MainWindowController.open(_:)`:
+Finder, drag and drop, menus and Open URL all go through `MainWindowController.open(_:)`:
 
-1. Detects YouTube URLs and resolves them through `yt-dlp`.
-2. Builds `PlaybackItem` values.
-3. Adds them to `PlaylistStore`.
-4. Calls `playCurrent()`.
-5. `playCurrent()` reads the saved resume time from `LibraryStore` when enabled and loads the item into `PlaybackEngine`.
+- Subtitle files attach to the video that is playing, or to the one opened with them.
+- YouTube playlist links are listed with yt-dlp, up to 500 videos.
+- Web `.m3u`/`.m3u8` links are checked for being a channel list.
+- Anything else is expanded in the background (folders, playlist files), added to `PlaylistStore` and played.
 
-Local files, drags, Finder open, and library double-click all use this path.
+`PlaybackEngine.load` is the last gate: only absolute file paths and allowed network links reach mpv, because mpv would
+treat other `proto://` strings as special protocols. Keep that check when you add a way to open media.
 
-## Playback
+## Playback engine
 
-`PlaybackEngine` owns the `AVPlayer` and provides:
+`PlaybackEngine` owns the mpv handle. It sets options at creation, observes mpv properties and publishes them through
+Combine for the UI.
 
-- load/stop, play/pause, seek, skip, volume, mute, rate,
-- periodic time observers and KVO for rate/external playback,
-- audio and subtitle track selection,
-- frame step,
-- A-B loop,
-- screenshot export.
+Rules:
 
-UI state is exposed through Combine properties and callbacks. UI work is marshalled to the main actor.
+- **Never make a blocking libmpv call on the main thread.** mpv's macOS video output waits for the main thread itself,
+  so a blocking call can deadlock. Set and read properties asynchronously through the engine.
+- mpv's wakeup callback arrives on any thread. `EngineWakeup` turns many wakeups into one event drain on the main thread.
+- `mpv_terminate_destroy` runs on a background queue. Quitting waits up to 3 s for it.
+- mpv reads the video view by pointer, so the engine keeps that view alive until mpv is gone.
+- The user's own mpv configuration and mpv's built-in scripts are off, apart from the yt-dlp hook.
 
-## Rendering
+## Video output
 
-`VideoView` hosts an `AVPlayerLayer` and applies Core Image filters for brightness, contrast, and saturation. Crop is implemented through `contentsRect`.
+- **Metal (default):** mpv's `gpu-next` renders through Vulkan and MoltenVK into a layer inside `VideoView`. This needs
+  the patch in `Scripts/patches`.
+- **OpenGL:** mpv's render API draws into a `CAOpenGLLayer`. Chosen in Settings, or used automatically if Metal fails.
+- **Picture in Picture:** mpv's Metal output can't move into the system's floating window. While PiP is open, mpv renders
+  in software into pixel buffers for an `AVSampleBufferDisplayLayer`, then goes back to Metal.
 
-`SubtitleOverlayView` draws parsed sidecar cues above the video layer. Embedded subtitle tracks are handled by AVFoundation track selection.
+When a window is hidden, the video output is released after a few seconds and audio keeps playing.
 
-## Controls
+## Online video
 
-`ControlsOverlay` is an `NSVisualEffectView` containing transport controls, volume, seek slider, track menus, and thumbnail preview. `PlayerRootView` forwards mouse, keyboard, scroll, and drag events to `PlayerViewController`.
+mpv's yt-dlp hook resolves links from YouTube and other sites. Available resolutions appear as mpv editions, so
+switching quality doesn't reload the video (`StreamQuality.swift`).
 
-Controls auto-hide during playback and reappear on activity.
+## Live TV
 
-## Playlist and library
-
-`PlaylistStore` tracks items, selection, shuffle, and repeat mode.
-
-`LibraryStore` persists `LibraryRecord` values to `library.json` with:
-
-- resume time,
-- duration,
-- last played date,
-- watched state,
-- bookmarks.
-
-## Subtitles
-
-`SubtitleService` parses SRT, VTT, and ASS cues and discovers sidecar files next to the media file.
-
-`OpenSubtitlesService` calls the OpenSubtitles REST API with an API key from Settings. Downloads are saved into Application Support and added to the active subtitle list.
+`ChannelStore` holds the lists the user added, favourites, recents and channel numbers. Lists are cached on disk and
+refreshed once a day. It loads only when Live TV is used, so it costs nothing otherwise.
+`PlayerViewController+LiveTV.swift` handles tuning, channel up/down and skipping dead channels.
 
 ## Thumbnails
 
-`ThumbnailService` generates seek previews with `AVAssetImageGenerator`. PNG data is produced on a utility task and cached on disk; `NSImage` objects are cached on the main actor.
+`ThumbnailService` uses a separate short-lived mpv instance to make timeline previews of local files. Only the latest
+hover position is rendered. Images are kept in memory and on disk, and pruned after 14 days.
 
-## External tools
+## Data
 
-- `YouTubeResolver` shells out to `yt-dlp`.
-- `ConverterService` shells out to `ffmpeg` with preset argument sets.
-- `UpdateChecker` fetches a simple appcast-style XML feed and compares dotted version strings.
+| What | Where |
+|---|---|
+| Settings | `settings.json` in `~/Library/Application Support/Lumora` |
+| Library | `library.json`, up to 500 items |
+| Live TV | `Channels/` |
+| OpenSubtitles API key | login Keychain |
+| Small UI state | UserDefaults |
 
-None of these tools are bundled.
+The full list is in [PRIVACY.md](PRIVACY.md). Writes are debounced and atomic. A file that can't be read is set aside,
+not overwritten, and fields that are missing or unknown fall back to defaults. When you add a setting, add it to
+`Snapshot`, its decoder, `load`, `resetToDefaults` and `writeSettings` in `SettingsStore`.
 
-## Persistence
+## Threads
 
-Settings are stored in `settings.json` through a `Codable` snapshot in `SettingsStore`. All UI settings persist automatically through `didSet`.
+UI and stores are `@MainActor`. Heavy work (folder listing, thumbnails, library writes, conversion) runs in the
+background. System callbacks from MediaPlayer and AVKit can arrive on other threads, so they read from locked or
+immutable snapshots instead of main-actor state.
 
-Runtime directories are defined in `AppPaths`.
+## Principles
 
-## Concurrency model
-
-- UI controllers and stores are `@MainActor`.
-- AVPlayer callbacks hop to the main actor.
-- URLSession calls are `async`.
-- Thumbnail and converter work runs in `Task.detached`.
-- `isolated deinit` is used where observers must be removed from main-actor state.
-
-## Extension points
-
-- Replace `PlaybackEngine` with a libmpv-backed implementation for the final stack.
-- Replace `VideoView` with a `CAMetalLayer` renderer.
-- Replace JSON stores with GRDB while keeping store APIs stable.
-- Add Sparkle behind `UpdateChecker`.
-- Add structured crash reporting behind `CrashReporter`.
+- Stay small. Load features when they are first used, and prefer Apple frameworks to new dependencies.
+- Treat files, playlists, channel lists and links as untrusted. Limit download sizes with `CappedDownload`.
+- Never link GPL or nonfree code.

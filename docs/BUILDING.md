@@ -37,7 +37,7 @@ build with newer Homebrew libraries, update `Scripts/brew-versions.txt`.
   with HDR/EDR output. Upstream mpv can't embed this output in another app's view on macOS, so
   `Scripts/patches/mpv-macvk-embed.py` (applied by `build-deps.sh`) lets the `wid` option name an `NSView` that mpv
   draws into. The app bundles `libMoltenVK.dylib` and its ICD manifest in `Contents/Resources/vulkan/icd.d`.
-- **OpenGL**: the libmpv render API into a `CAOpenGLLayer`. Selectable in Settings → Playback → Renderer, and used
+- **OpenGL**: the libmpv render API into a `CAOpenGLLayer`. Selectable in Settings → Video → Renderer, and used
   automatically if the Metal output fails to start (the player shows "Metal unavailable — using OpenGL").
 
 Because mpv's macOS video output synchronously hops to the main thread, the app never makes blocking libmpv calls
@@ -52,8 +52,8 @@ swift build
 
 `Package.swift` links `.build/deps/prefix` when it exists and falls back to Homebrew's libmpv otherwise.
 
-DEBUG builds read these environment variables (see `Sources/LumoraApp/Support/DebugHarness.swift`):
-`LUMORA_OPEN`, `LUMORA_SNAPSHOT_DIR`, `LUMORA_SNAPSHOT_STEPS`, `LUMORA_MUTE`, `LUMORA_GL_PROBE`, `LUMORA_MPV_LOG`.
+Run `Scripts/fetch-sparkle.sh` first if you skipped `Scripts/build-deps.sh`. Debug switches and how to check a change:
+[TESTING.md](TESTING.md).
 
 ## 3. App and DMG
 
@@ -68,7 +68,7 @@ The script refuses to run without the LGPL build unless `ALLOW_HOMEBREW_MPV=1` i
 ### Signing and notarization
 
 Without arguments the app is ad-hoc signed: it runs on the Mac that built it, and other Macs need
-right-click → Open the first time.
+System Settings → Privacy & Security → Open Anyway the first time.
 
 With a paid Apple Developer account:
 
