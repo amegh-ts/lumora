@@ -112,7 +112,7 @@ Two GitHub Actions workflows:
 | Workflow | Runs on | What it does |
 |---|---|---|
 | **PR check** (`.github/workflows/pr-check.yml`) | every pull request | `Scripts/pr-check.sh`: swift-format lint, plist/entitlement validity, script syntax, release metadata (version bump, build number, `release-notes/X.Y.Z.md`, tag not taken) and a debug compile against Homebrew libmpv. No app or DMG build — a few minutes. |
-| **Release** (`.github/workflows/release.yml`) | push to `main` (i.e. after a merge) | Builds the LGPL libraries (cached), the app and the DMG. If the version in `Resources/Info.plist` has no tag yet, signs the update feed with the `SPARKLE_PRIVATE_KEY` secret and publishes GitHub release `vX.Y.Z` with the notes, DMG and `appcast.xml`. Otherwise it only builds. |
+| **Release** (`.github/workflows/release.yml`) | push to `main` (i.e. after a merge) | Builds the LGPL libraries (cached), the app and the DMG. If the version in `Resources/Info.plist` has no tag yet, signs the update feed with the `SPARKLE_PRIVATE_KEY` secret (`release` environment) and publishes GitHub release `vX.Y.Z` with the notes, DMG and `appcast.xml`. Otherwise it only builds. |
 
 Run the PR check locally before pushing:
 
@@ -132,10 +132,11 @@ Fix formatting with `swift format format -i -r Sources Package.swift`.
 
 ### One-time setup: update signing key in CI
 
-The Release workflow needs the Sparkle private key as a repository secret:
+The Release workflow reads the Sparkle private key from the `release` environment, which only `main` can use
+(Settings → Environments). Don't store it as a repository secret: a workflow on any branch could read it there.
 
 ```bash
 .build/deps/sparkle/bin/generate_keys --account lumora -x /tmp/lumora-key.txt \
-  && gh secret set SPARKLE_PRIVATE_KEY -R amegh-ts/lumora < /tmp/lumora-key.txt \
+  && gh secret set SPARKLE_PRIVATE_KEY -R amegh-ts/lumora --env release < /tmp/lumora-key.txt \
   && rm /tmp/lumora-key.txt
 ```
