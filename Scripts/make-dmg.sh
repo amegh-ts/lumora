@@ -35,7 +35,7 @@ step "Bundling libraries"
 mkdir -p "$APP/Contents/Frameworks"
 ditto "$SPARKLE" "$APP/Contents/Frameworks/Sparkle.framework"
 python3 "$ROOT/Scripts/bundle-dylibs.py" "$APP"
-cp "$ROOT/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/"
+cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/"
 
 # MoltenVK is loaded at runtime by the Vulkan loader (Metal renderer), so bundle it with its ICD manifest.
 MOLTENVK="$(brew --prefix molten-vk)/lib/libMoltenVK.dylib"

@@ -1,0 +1,53 @@
+# Contributing to Lumora
+
+Bug reports, fixes and small improvements are welcome.
+
+## Before you start
+
+- **Bugs:** open an issue with steps to reproduce, or send a fix directly.
+- **Features and UI changes:** open an issue first and wait for a yes. Lumora stays small and minimal, so many
+  features are turned down, even good ones.
+- **Security problems:** don't open an issue. Follow [SECURITY.md](SECURITY.md).
+
+What won't be accepted:
+
+- Built-in channel lists, IPTV services, provider logins or TV guides. Live TV only plays what the user adds.
+- Features that noticeably grow the app's size or idle memory.
+- GPL or nonfree code or libraries. The bundled FFmpeg and libmpv must stay LGPL builds.
+
+## Set up
+
+You need an Apple Silicon Mac on macOS 27 with the Swift 6 command line tools.
+
+```bash
+brew install mpv            # enough for development; never shipped
+Scripts/fetch-sparkle.sh
+swift build
+.build/debug/Lumora
+```
+
+Full LGPL build and packaging: [docs/BUILDING.md](docs/BUILDING.md).
+Code layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Send a change
+
+1. Fork the repository and create a branch from `develop`.
+2. Keep the pull request to one topic.
+3. Format and check:
+
+   ```bash
+   swift format format -i -r Sources Package.swift
+   Scripts/pr-check.sh origin/develop
+   ```
+
+4. Open the pull request against **`develop`**, not `main`. For UI changes, add before and after screenshots.
+
+Don't change the version, build number or `release-notes/`; the maintainer does that when releasing.
+
+The PR check has to pass before a merge. On pull requests from forks it starts only after the maintainer approves
+the run. The maintainer reviews and merges; `main` only receives releases from `develop`.
+
+## License
+
+Lumora is under the [MIT License](LICENSE). By contributing, you agree that your contribution is licensed under it
+and that you have the right to submit it.
