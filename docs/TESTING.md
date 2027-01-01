@@ -44,6 +44,9 @@ Environment variables, read by debug builds only:
 | `LUMORA_TIMELINE=1` | Print timestamped stream events |
 | `LUMORA_SKIPS="8:10,12:-10"` | Skip +10 s at 8 s, then −10 s at 12 s |
 | `LUMORA_QUALITY="15:720"` | Switch the stream to 720p at 15 s |
+| `LUMORA_PLUGIN=<path>` | Load a local build of the Live TV plugin: `.build/debug/libLumoraLiveTV.dylib` |
+| `LUMORA_TV_LIST=<link or path>` | Add a channel list (with the plugin) |
+| `LUMORA_TV_STEPS="2:panel,5:play:0,9:up"` | Drive Live TV at these times |
 | `LUMORA_KEEP_CONTROLS=1` | Keep the control bar visible |
 | `LUMORA_SNAPSHOT_DIR=<folder>` | Save window pictures, then quit |
 | `LUMORA_SNAPSHOT_STEPS="2,5"` | When to take them, in seconds |

@@ -23,10 +23,6 @@ struct Channel: Codable, Hashable, Identifiable, Sendable {
         return "name:" + base.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
-    var playbackItem: PlaybackItem {
-        PlaybackItem(url: url, title: name, kind: .channel, userAgent: userAgent, referrer: referrer)
-    }
-
     var countryName: String? {
         country.flatMap { Locale.current.localizedString(forRegionCode: $0.uppercased()) }
     }

@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import LumoraPluginAPI
 import UniformTypeIdentifiers
 
 @MainActor
@@ -9,24 +10,20 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
     let settings: SettingsStore
     let library: LibraryStore
 
-    private let rootView = PlayerRootView(frame: NSRect(x: 0, y: 0, width: 1120, height: 700))
+    let rootView = PlayerRootView(frame: NSRect(x: 0, y: 0, width: 1120, height: 700))
     private let videoView: VideoView
     let controls = ControlsOverlay(frame: .zero)
     private let titleBar = TitleOverlayView(frame: .zero)
-    private let emptyState = EmptyStateView(frame: .zero)
+    let emptyState = EmptyStateView(frame: .zero)
     private let audioArtwork = AudioArtworkView(frame: .zero)
     private let miniControls = MiniControlsView(frame: .zero)
     let toast = PlayerToast(frame: .zero)
     private let skipRipple = SkipRipple(frame: .zero)
-    let channelPanel = ChannelPanel()
-    let channelBanner = ChannelBanner(frame: .zero)
-    var liveTV = LiveTVState()
-    var channelDigits = ""
-    var channelDigitWork: DispatchWorkItem?
-    var channelSkipWork: DispatchWorkItem?
-    var controlsLeadingForPanel: NSLayoutConstraint!
-    var liveTVUnloadWork: DispatchWorkItem?
-    var bannerLeadingForPanel: NSLayoutConstraint!
+    /// Live TV in this window, while its plugin is installed (PlayerViewController+LiveTV.swift).
+    var liveTV: (any LumoraLiveTVPlayer)?
+    var liveTVObserver: NSObjectProtocol?
+    var controlsLeadingForPanel: NSLayoutConstraint?
+    var bannerLeadingForPanel: NSLayoutConstraint?
     private lazy var pictureInPicture = makePictureInPicture()
     private var hasPictureInPicture = false
     private let pipPlaceholder = NSStackView()
@@ -108,6 +105,7 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         if hasPictureInPicture {
             pictureInPicture.tearDown()
         }
+        removeLiveTV()
         NowPlayingService.shared.playerDidClose(self)
         hideTimer?.invalidate()
         saveProgress(force: true)
@@ -118,7 +116,7 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
 
     private func installViews() {
         for subview in [
-            videoView, audioArtwork, emptyState, titleBar, spinner, loadingLabel, skipRipple, osd, sidebar, channelPanel, channelBanner, toast,
+            videoView, audioArtwork, emptyState, titleBar, spinner, loadingLabel, skipRipple, osd, sidebar, toast,
             controls, miniControls, thumbnail
         ] as [NSView] {
             subview.translatesAutoresizingMaskIntoConstraints = false
@@ -146,12 +144,6 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         let centered = controls.centerXAnchor.constraint(equalTo: rootView.centerXAnchor)
         centered.priority = NSLayoutConstraint.Priority(rawValue: 450)
         thumbnailX = thumbnail.centerXAnchor.constraint(equalTo: rootView.leadingAnchor, constant: 0)
-        controlsLeadingForPanel = controls.leadingAnchor.constraint(greaterThanOrEqualTo: channelPanel.trailingAnchor, constant: 12)
-        bannerLeadingForPanel = channelBanner.leadingAnchor.constraint(equalTo: channelPanel.trailingAnchor, constant: 14)
-        let bannerLeading = channelBanner.leadingAnchor.constraint(equalTo: rootView.leadingAnchor, constant: 18)
-        bannerLeading.priority = .defaultHigh
-        let panelBottom = channelPanel.bottomAnchor.constraint(equalTo: rootView.bottomAnchor, constant: -10)
-        panelBottom.priority = NSLayoutConstraint.Priority(450)
         // The sidebar's content must not set a minimum window height (the mini player is small).
         let sidebarBottom = sidebar.bottomAnchor.constraint(equalTo: rootView.bottomAnchor, constant: -10)
         sidebarBottom.priority = NSLayoutConstraint.Priority(450)
@@ -214,14 +206,6 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
             toast.bottomAnchor.constraint(equalTo: controls.topAnchor, constant: -12),
             toast.leadingAnchor.constraint(greaterThanOrEqualTo: rootView.leadingAnchor, constant: 18),
 
-            channelPanel.leadingAnchor.constraint(equalTo: rootView.leadingAnchor, constant: 10),
-            channelPanel.topAnchor.constraint(equalTo: rootView.topAnchor, constant: 40),
-            panelBottom,
-            channelPanel.widthAnchor.constraint(equalToConstant: 360),
-
-            bannerLeading,
-            channelBanner.bottomAnchor.constraint(equalTo: controls.topAnchor, constant: -12),
-            channelBanner.trailingAnchor.constraint(lessThanOrEqualTo: rootView.trailingAnchor, constant: -18),
             thumbnailX
         ])
 
@@ -254,6 +238,7 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         miniControls.onClose = { [weak self] in self?.view.window?.performClose(nil) }
         emptyState.onOpenFile = { [weak self] in self?.chooseFiles() }
         emptyState.onOpenURL = { [weak self] in self?.windowController?.promptForURL() }
+        emptyState.onOpenLiveTV = { [weak self] in self?.setChannelPanel(visible: true) }
         emptyState.onOpenRecent = { [weak self] url in self?.windowController?.open([url]) }
     }
 
@@ -430,13 +415,10 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
             // A new item cancels an "Up next" countdown or an old notice.
             self.toast.dismiss()
             if item.kind != .channel {
-                self.liveTV.direction = 0
-                self.scheduleLiveTVUnload()
                 self.controls.setChannelMode(false)
-                self.channelBanner.hide()
-                self.channelPanel.playingKey = nil
+                self.liveTV?.playbackDidLeaveChannels()
             } else {
-                self.updateChannelControls()
+                self.liveTV?.channelDidStartLoading()
                 // Channels are live from the start; don't flash an empty seek bar while tuning.
                 self.controls.update(isLive: true)
             }
@@ -453,7 +435,7 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         engine.onFileLoaded = { [weak self] item in
             guard let self else { return }
             if item.kind == .channel {
-                self.channelDidLoad()
+                self.liveTV?.channelDidLoad()
             }
             if !self.sidebar.isHidden {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.sidebar.reload() }
@@ -476,11 +458,8 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
             self.pendingSubtitles = []
             self.refreshEmptyState()
             // A dead channel: say so; channel up/down may move on after a countdown.
-            if self.liveTV.current != nil, self.engine.currentItem?.kind == .channel {
-                self.emptyState.setError(
-                    "“\(self.liveTV.current?.name ?? "This channel")” isn't available right now. Free channels often go offline or are blocked in some countries. Try another with ⌘↑ / ⌘↓ or the Live TV panel (⇧⌘T)."
-                )
-                self.channelDidFail()
+            if let liveTV = self.liveTV, self.isWatchingChannel {
+                liveTV.channelDidFail()
                 return
             }
             let hasNext = (self.playlist.currentIndex ?? 0) + 1 < self.playlist.items.count
@@ -649,7 +628,7 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         emptyState.isHidden = !showEmpty
         if showEmpty {
             emptyState.setRecent(resumableRecords())
-            scheduleLiveTVUnload()
+            if !isWatchingChannel { liveTV?.playbackDidLeaveChannels() }
             titleBar.title = ""
             view.window?.title = "Lumora"
         }
@@ -1355,20 +1334,19 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
         // Live TV: number keys tune like a remote; Page Up/Down change channel; ⌫ goes back;
         // I shows the channel banner.
         if let character = event.charactersIgnoringModifiers?.first, character.isASCII, character.isNumber,
-            !ChannelStore.shared.all.isEmpty
+            liveTV?.enterDigit(String(character)) == true
         {
-            enterChannelDigit(character)
             return true
         }
-        if isWatchingChannel {
+        if isWatchingChannel, let liveTV {
             var handled = true
             switch Int(event.keyCode) {
-            case 116: stepChannel(1)
-            case 121: stepChannel(-1)
-            case 51: previousChannel(nil)
+            case 116: liveTV.stepChannel(1)
+            case 121: liveTV.stepChannel(-1)
+            case 51: liveTV.goToPreviousChannel()
             default:
                 if event.charactersIgnoringModifiers?.lowercased() == "i" {
-                    showChannelInfo()
+                    liveTV.showChannelInfo()
                 } else {
                     handled = false
                 }
@@ -1689,14 +1667,14 @@ final class PlayerViewController: NSViewController, PlayerRootViewDelegate, Play
             return active || (engine.hasMedia && engine.hasPicture)
         case #selector(toggleChannelPanel(_:)):
             menuItem.title = isChannelPanelVisible ? "Hide Live TV" : "Live TV"
-            return miniPlayerRestoreFrame == nil
+            return liveTV != nil && miniPlayerRestoreFrame == nil
         case #selector(channelUp(_:)), #selector(channelDown(_:)), #selector(toggleCurrentFavourite(_:)), #selector(showChannelInfo(_:)):
-            if menuItem.action == #selector(toggleCurrentFavourite(_:)), let channel = liveTV.current {
-                menuItem.title = ChannelStore.shared.isFavourite(channel) ? "Remove Channel from Favourites" : "Add Channel to Favourites"
+            if menuItem.action == #selector(toggleCurrentFavourite(_:)) {
+                menuItem.title = liveTV?.isCurrentChannelFavourite == true ? "Remove Channel from Favourites" : "Add Channel to Favourites"
             }
             return isWatchingChannel
         case #selector(previousChannel(_:)):
-            return isWatchingChannel && liveTV.previous != nil
+            return isWatchingChannel && liveTV?.canGoToPreviousChannel == true
         case #selector(toggleVolumeBoost(_:)):
             menuItem.state = settings.volumeBoost ? .on : .off
             return true

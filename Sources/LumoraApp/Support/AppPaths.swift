@@ -32,6 +32,10 @@ enum AppPaths {
         return caches.appendingPathComponent("com.lumora.player/mpv", isDirectory: true)
     }
 
+    static var plugins: URL {
+        applicationSupport.appendingPathComponent("Plugins", isDirectory: true)
+    }
+
     static var logs: URL {
         applicationSupport.appendingPathComponent("Logs", isDirectory: true)
     }

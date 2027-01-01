@@ -20,6 +20,9 @@ Every shortcut is also listed next to its command in the menu bar.
 | ⌘J | Go to time |
 
 ## Live TV
+
+With the Live TV plugin installed (Settings › Plugins).
+
 | Key | Action |
 |---|---|
 | ⇧⌘T | Show / hide the channel panel |
@@ -59,7 +62,6 @@ Every shortcut is also listed next to its command in the menu bar.
 | ⌥⌘T | Keep on top |
 | P | Show / hide playlist |
 | ⇧⌘L | Library |
-| ⇧⌘T | Live TV panel |
 
 ## App
 | Key | Action |

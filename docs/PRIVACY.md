@@ -8,6 +8,7 @@ Lumora has no accounts, analytics or tracking. What you watch stays on your Mac.
 |---|---|---|
 | Update check (can be turned off in Settings › General) | GitHub | A normal web request |
 | You play a link or stream | That site or server | What any player sends. Site links are resolved by yt-dlp on your Mac |
+| You install the Live TV plugin, or Lumora updates it after an app update | GitHub | A normal web request |
 | You add a Live TV list | The list's server, about once a day while you use Live TV | A normal web request |
 | Live TV shows channel logos | The logo addresses in your list | A normal web request |
 | You search for subtitles | OpenSubtitles | Your search text, languages and API key |
@@ -31,7 +32,8 @@ In `~/Library/Application Support/Lumora`:
 |---|---|
 | `settings.json` | Settings |
 | `library.json` | What you played, resume points, bookmarks |
-| `Channels/` | Your channel lists, favourites and recents. List links can contain your provider's login |
+| `Channels/` | Your channel lists, favourites and recents, kept even if you remove the plugin. List links can contain your provider's login |
+| `Plugins/` | The Live TV plugin, if installed |
 | `Thumbnails/` | Timeline previews, removed after 14 days |
 | `Subtitles/` | Downloaded subtitles |
 | `Screenshots/` | Your screenshots |

@@ -11,7 +11,8 @@ Bug reports, fixes and small improvements are welcome.
 
 What won't be accepted:
 
-- More built-in channel lists, or any IPTV services, provider logins or TV guides. Live TV only plays what the user adds.
+- More built-in channel lists, or any IPTV services, provider logins or TV guides. Live TV is an optional plugin and only
+  plays what the user adds.
 - Features that noticeably grow the app's size or idle memory.
 - GPL or nonfree code or libraries. The bundled FFmpeg and libmpv must stay LGPL builds.
 

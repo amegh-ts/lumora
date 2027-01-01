@@ -17,7 +17,7 @@ Include what you found, how to reproduce it (a sample file, playlist or link if 
 
 In scope:
 - Files, playlists (M3U/PLS), Live TV channel lists and links that make Lumora run code, read or write files it shouldn't, or reach the network unexpectedly
-- The update path (Sparkle feed and signatures) and the release workflow
+- The update path (Sparkle feed and signatures), plugin download and verification, and the release workflow
 - Leaks of private data, for example in crash reports
 
 Out of scope:

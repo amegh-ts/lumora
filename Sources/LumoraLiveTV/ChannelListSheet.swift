@@ -63,7 +63,7 @@ enum ChannelListSheet {
                 if index < ChannelStore.presets.count, let url = URL(string: ChannelStore.presets[index].url) {
                     let name = ChannelStore.presets[index].name.replacingOccurrences(of: " (iptv-org)", with: "")
                     added(store.addSource(url: url, name: index == 0 ? "iptv-org" : name))
-                } else if let url = MainWindowController.normalizedLink(field.stringValue.trimmingCharacters(in: .whitespaces)) {
+                } else if let url = PlaylistImporter.normalizedLink(field.stringValue.trimmingCharacters(in: .whitespaces)) {
                     added(store.addSource(url: url))
                 } else {
                     let warning = NSAlert()

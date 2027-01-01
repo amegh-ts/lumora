@@ -58,6 +58,14 @@ Open with ⌘, (Lumora → Settings). Changes save automatically to
 
 Neither tool is included. Install them with `brew install yt-dlp ffmpeg`.
 
+## Plugins
+
+| Setting | What it does |
+|---|---|
+| Live TV | Installs or removes the TV panel for channel lists. Removing it keeps your lists and favourites |
+
+A plugin is updated with the app while "Check for updates automatically" is on.
+
 ## Advanced
 
 Shortcuts to the screenshots, crash logs and data folders, licenses and source code; the crash report offer (on by

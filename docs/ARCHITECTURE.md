@@ -13,11 +13,11 @@ AppDelegate
   │       ├─ VideoView             Metal, or OpenGLVideoView as fallback
   │       ├─ ControlsOverlay, TimelineView, MiniControlsView
   │       ├─ PlaylistSidebar
-  │       ├─ ChannelPanel, ChannelBanner   (Live TV)
+  │       ├─ LumoraLiveTVPlayer    only with the Live TV plugin
   │       └─ PictureInPicture
   └─ Settings, Library, Subtitle Search, Converter, Media Info, Shortcuts windows
 
-Shared by all windows: SettingsStore, LibraryStore, ChannelStore, ThumbnailService, NowPlayingService, Updater
+Shared by all windows: SettingsStore, LibraryStore, LiveTVPlugin, ThumbnailService, NowPlayingService, Updater
 ```
 
 ## Where things are
@@ -27,12 +27,14 @@ Shared by all windows: SettingsStore, LibraryStore, ChannelStore, ThumbnailServi
 | `Sources/CMPV` | Module map that exposes libmpv's C headers to Swift |
 | `Sources/LumoraApp/App` | App lifecycle, main menu, player window |
 | `.../Features/Player` | Engine, video output, controls, Picture in Picture, Media Info |
-| `.../Features/Channels` | Live TV: list parsing, storage, panel, banner, logos |
+| `.../Features/Plugins` | Installs, checks and loads the Live TV plugin |
 | `.../Features/Playlist` | Playlist, sidebar, M3U/PLS and YouTube playlist import |
 | `.../Features/Library` | Watch history, resume points, bookmarks |
 | `.../Features/Subtitles`, `.../Features/Network` | Subtitle files, OpenSubtitles |
 | `.../Features/Settings`, `.../Features/Converter`, `.../Features/Thumbnails`, `.../Features/Updates`, `.../Features/Help` | One feature each |
 | `.../Support` | File locations, Keychain, crash reports, size-capped downloads, debug switches |
+| `Sources/LumoraPluginAPI` | Objective-C header: the contract between app and plugin |
+| `Sources/LumoraLiveTV` | The Live TV plugin: list parsing, storage, panel, banner, logos, tuning |
 | `Resources` | `Info.plist`, entitlements |
 | `Scripts` | Library builds, packaging, checks |
 
@@ -89,7 +91,16 @@ switching quality doesn't reload the video (`StreamQuality.swift`).
 
 `ChannelStore` holds the lists the user added, favourites, recents and channel numbers. Lists are cached on disk and
 refreshed once a day. It loads only when Live TV is used, so it costs nothing otherwise.
-`PlayerViewController+LiveTV.swift` handles tuning, channel up/down and skipping dead channels.
+`LiveTVController` handles tuning, channel up/down and skipping dead channels.
+
+Live TV is a separate library, `LumoraLiveTV.dylib`, which people install from Settings › Plugins:
+
+- App and plugin talk only through the Objective-C protocols in `LumoraPluginAPI.h`, and share no Swift code at run
+  time. Raise `LUMORA_PLUGIN_API_VERSION` when you change or remove something there; the app refuses other versions.
+- Helpers both need are symlinked in `Sources/LumoraLiveTV/Shared`, so each side compiles its own copy.
+- Each release carries the plugin and its signature, made with the app update key. `LiveTVPlugin` checks the signature
+  after the download and again at every launch, before loading.
+- In the app, `PlayerViewController+LiveTV.swift` places the plugin's views and forwards menus and keys.
 
 ## Thumbnails
 

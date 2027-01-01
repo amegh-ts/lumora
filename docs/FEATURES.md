@@ -55,7 +55,8 @@
 - Convert Media: drop a file, pick a format with a plain description, choose where to save, cancel, show the result in Finder.
 - Open URL fills in a link from the clipboard and accepts links typed without https://.
 
-## Live TV
+## Live TV (plugin)
+- Optional: install or remove it in Settings › Plugins. With it, the start screen gets a Live TV button; without it, Lumora shows nothing about TV.
 - Live TV lives in the player: a channel panel (⇧⌘T, the TV button or Window › Live TV) with Favourites, Recent and All, category and country filters, search, channel numbers, logos and stars. The playing channel is highlighted.
 - Add M3U lists by link or file (iptv-org presets: 11,000+ free channels, or by country, news, movies, music, sports), or paste a list link into Open URL; lists are kept on this Mac and refreshed daily.
 - Change channels with the control bar's channel up/down buttons, ⌘↑ / ⌘↓, Page Up / Page Down, by typing a channel number, or ⌫ for the previous channel. Channel up/down stays within the tab, category, country or search you picked from.

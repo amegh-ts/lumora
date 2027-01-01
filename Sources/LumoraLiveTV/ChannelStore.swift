@@ -233,6 +233,10 @@ final class ChannelStore: ObservableObject {
             }
         }
         guard data.count <= maxListBytes else { return .failure(.tooLarge) }
+        return await parse(data, from: url)
+    }
+
+    nonisolated static func parse(_ data: Data, from url: URL) async -> Result<[Channel], FetchError> {
         return await Task.detached(priority: .userInitiated) { () -> Result<[Channel], FetchError> in
             let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
             if ChannelListParser.isStreamPlaylist(text) { return .failure(.streamPlaylist) }
@@ -282,11 +286,6 @@ final class ChannelStore: ObservableObject {
     func channel(forKey key: String) -> Channel? { byKey[key] }
     func channel(number: Int) -> Channel? { byNumber[number].flatMap { byKey[$0] } }
     func number(of channel: Channel) -> Int? { numbers[channel.key] }
-
-    /// The channel a playing item belongs to (matched by link, then by name).
-    func channel(for item: PlaybackItem) -> Channel? {
-        all.first { $0.url == item.url } ?? all.first { $0.name == item.title }
-    }
 
     var lastWatched: Channel? { recent.first.flatMap { byKey[$0] } }
 

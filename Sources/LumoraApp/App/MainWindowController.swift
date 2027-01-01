@@ -245,7 +245,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         field.setAccessibilityLabel("Link")
         // A link already on the clipboard is filled in and selected, ready to replace.
         if let copied = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
-            copied.count < 2048, Self.normalizedLink(copied) != nil
+            copied.count < 2048, PlaylistImporter.normalizedLink(copied) != nil
         {
             field.stringValue = copied
         }
@@ -279,7 +279,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
             guard response == .alertFirstButtonReturn else { return }
             let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             MainActor.assumeIsolated {
-                guard let url = Self.normalizedLink(text) else {
+                guard let url = PlaylistImporter.normalizedLink(text) else {
                     self?.showInvalidURL(text)
                     return
                 }
@@ -299,45 +299,50 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         UserDefaults.standard.set(Array(links.prefix(8)), forKey: recentLinksKey)
     }
 
-    /// A playable link from typed text: adds https:// to "youtube.com/…"-style input and accepts
-    /// only the network schemes Lumora plays.
-    static func normalizedLink(_ text: String) -> URL? {
-        var candidate = text
-        if !candidate.contains("://"), candidate.contains("."), !candidate.contains(" ") {
-            candidate = "https://" + candidate
-        }
-        guard let url = URL(string: candidate), let scheme = url.scheme?.lowercased(), url.host?.isEmpty == false,
-            PlaylistImporter.allowedSchemes.contains(scheme)
-        else { return nil }
-        return url
-    }
-
     func showLiveTV(addList: Bool) {
         showWindow(nil)
         playerViewController.setChannelPanel(visible: true)
         if addList {
-            playerViewController.channelPanel.addList(nil)
+            playerViewController.liveTV?.showAddListSheet()
         }
     }
 
-    /// A single .m3u link: a channel list goes to Channels, a stream playlist plays here.
+    /// A single .m3u link: a channel list goes to Live TV, a stream playlist plays here.
     private func openPossibleChannelList(_ url: URL) {
         playerViewController.osd.show("Reading the list…", symbol: "list.bullet.rectangle", duration: 3)
         Task { [weak self] in
-            let result = await ChannelStore.fetch(url)
+            let data = await PlaylistImporter.downloadChannelList(url)
             guard let self else { return }
-            if case .success(let channels) = result, channels.count > 1 {
-                DebugTimeline.log("channel list \(channels.count) channels")
-                ChannelStore.shared.addSource(url: url, channels: channels)
-                // Stay in the player: the Live TV panel opens with the new channels.
-                self.playerViewController.setChannelPanel(visible: true)
-                self.playerViewController.osd.show(
-                    "Added \(ChannelStore.defaultName(for: url)) · \(channels.count.formatted()) channels", symbol: "tv", duration: 2.5)
+            guard let data else {
+                self.playDirectly(url)
                 return
             }
-            self.playlist.add([PlaybackItem(url: url)])
-            self.playlist.select(at: self.playlist.items.count - 1)
-            self.playCurrent()
+            guard let liveTV = self.playerViewController.liveTV else {
+                self.offerLiveTV(for: url)
+                return
+            }
+            liveTV.addChannelList(from: url, data: data) { [weak self] added in
+                MainActor.assumeIsolated {
+                    if !added { self?.playDirectly(url) }
+                }
+            }
+        }
+    }
+
+    private func playDirectly(_ url: URL) {
+        playlist.add([PlaybackItem(url: url)])
+        playlist.select(at: playlist.items.count - 1)
+        playCurrent()
+    }
+
+    /// A channel list was opened but the Live TV plugin isn't installed.
+    private func offerLiveTV(for url: URL) {
+        guard let window else { return }
+        LiveTVPlugin.shared.presentOffer(
+            on: window, title: "This link is a TV channel list",
+            text: "Lumora opens channel lists with the free Live TV plugin. Install it now?"
+        ) { [weak self] installed in
+            if installed { self?.openPossibleChannelList(url) }
         }
     }
 
@@ -359,7 +364,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         // Watching TV, "next" means channel up (control bar, N, media keys, menu).
         if engine.currentItem?.kind == .channel {
             if !auto {
-                playerViewController.stepChannel(1)
+                playerViewController.liveTV?.stepChannel(1)
             }
             return
         }
@@ -374,7 +379,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
     func playPrevious() {
         if engine.currentItem?.kind == .channel {
-            playerViewController.stepChannel(-1)
+            playerViewController.liveTV?.stepChannel(-1)
             return
         }
         if engine.currentTime > 5 {

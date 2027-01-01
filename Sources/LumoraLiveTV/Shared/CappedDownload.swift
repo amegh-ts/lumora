@@ -1,0 +1,1 @@
+../../LumoraApp/Support/CappedDownload.swift
