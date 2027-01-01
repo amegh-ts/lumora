@@ -68,9 +68,17 @@ struct ChannelListTests {
     }
 
     @Test func namesKeepTheirCommas() {
-        withKnownIssue("Only the part after the last comma is kept") {
-            #expect(ChannelListParser.parse("#EXTINF:-1,News, Live\nhttp://a/1").first?.name == "News, Live")
-        }
+        #expect(ChannelListParser.parse("#EXTINF:-1,News, Live\nhttp://a/1").first?.name == "News, Live")
+        #expect(ChannelListParser.parse("#EXTINF:-1 group-title=\"A, B\",He said \"hi\", twice\nhttp://a/1").first?.name == "He said \"hi\", twice")
+    }
+
+    @Test func favouritesFollowTheFullName() {
+        let old: Set = ["name:live", "name:sport", "name:gone"]
+        let channels = ChannelListParser.parse("#EXTINF:-1,News, Live\nhttp://a/1\n#EXTINF:-1,Big, Sport\nhttp://a/2\n#EXTINF:-1,Sport\nhttp://a/3")
+        // "Sport" is still a channel of its own, so its favourite stays where it is.
+        #expect(Channel.keysMovedByCommaFix(in: channels, stored: old) == ["name:live": "name:newslive"])
+        let withID = ChannelListParser.parse("#EXTINF:-1 tvg-id=\"n.in\",News, Live\nhttp://a/1")
+        #expect(Channel.keysMovedByCommaFix(in: withID, stored: old).isEmpty)
     }
 
     @Test func webListsCannotOpenLocalFiles() {

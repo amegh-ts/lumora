@@ -140,7 +140,11 @@ final class PlaylistStore: ObservableObject {
             self.currentIndex = 0
             return items[0]
         }
-        if shuffle, let last = shuffleHistory.popLast(), items.indices.contains(last), last != currentIndex {
+        // When a pass has ended, the history also ends with the item on screen; step over it.
+        while shuffle, shuffleHistory.last == currentIndex {
+            shuffleHistory.removeLast()
+        }
+        if shuffle, let last = shuffleHistory.popLast(), items.indices.contains(last) {
             self.currentIndex = last
             return items[last]
         }

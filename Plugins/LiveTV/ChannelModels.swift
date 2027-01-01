@@ -19,8 +19,30 @@ struct Channel: Codable, Hashable, Identifiable, Sendable {
     /// the name without quality tags like "(720p)".
     var key: String {
         if let tvgID, !tvgID.isEmpty { return "id:" + tvgID.lowercased() }
+        return Self.nameKey(name)
+    }
+
+    /// The key this channel had up to 0.16.0, when a name was cut to the part after its last comma.
+    var keyBeforeCommaFix: String? {
+        guard tvgID?.isEmpty ?? true, let comma = name.lastIndex(of: ",") else { return nil }
+        return Self.nameKey(String(name[name.index(after: comma)...]))
+    }
+
+    private static func nameKey(_ name: String) -> String {
         let base = name.replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
         return "name:" + base.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    /// Old key to new key, for stored keys that no channel has any more.
+    static func keysMovedByCommaFix(in channels: [Channel], stored: Set<String>) -> [String: String] {
+        let current = Set(channels.map(\.key))
+        var moves: [String: String] = [:]
+        for channel in channels {
+            if let old = channel.keyBeforeCommaFix, old != "name:", stored.contains(old), !current.contains(old), moves[old] == nil {
+                moves[old] = channel.key
+            }
+        }
+        return moves
     }
 
     var countryName: String? {
@@ -123,21 +145,19 @@ enum ChannelListParser {
         return result
     }
 
-    /// The display name after the last comma that isn't inside quotes.
+    /// The display name: everything after the first comma that isn't inside quotes, so names may
+    /// contain commas themselves.
     private static func commaTitle(_ info: String) -> String? {
         var inQuotes = false
-        var lastComma: String.Index?
         for index in info.indices {
-            let character = info[index]
-            if character == "\"" {
+            if info[index] == "\"" {
                 inQuotes.toggle()
-            } else if character == ",", !inQuotes {
-                lastComma = index
+            } else if info[index] == ",", !inQuotes {
+                let title = info[info.index(after: index)...].trimmingCharacters(in: .whitespaces)
+                return title.isEmpty ? nil : title
             }
         }
-        guard let lastComma else { return nil }
-        let title = info[info.index(after: lastComma)...].trimmingCharacters(in: .whitespaces)
-        return title.isEmpty ? nil : title
+        return nil
     }
 
     /// "1Plus1International.ua@HD" → "ua".

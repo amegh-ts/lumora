@@ -38,9 +38,10 @@ struct PlaylistStoreTests {
         while let item = store.next(auto: true) { seen.append(item.title) }
         #expect(seen.count == 20)
         #expect(Set(seen).count == 20)
-        withKnownIssue("After the last shuffled item, Previous goes to the neighbour in list order") {
-            #expect(store.previous()?.title == seen[18])
-        }
+        // Previous retraces the order played, then Next continues the pass.
+        #expect(store.previous()?.title == seen[18])
+        #expect(store.previous()?.title == seen[17])
+        #expect(store.next()?.title != seen[17])
     }
 
     @Test func currentItemSurvivesEdits() {
