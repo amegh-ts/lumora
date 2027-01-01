@@ -63,6 +63,8 @@ Scripts/make-dmg.sh
 
 Builds `dist/Lumora.app`, copies every non-system dylib plus `Sparkle.framework` into
 `Contents/Frameworks`, rewrites load paths to `@rpath`, signs, and creates `dist/Lumora-<version>.dmg`.
+Before signing it removes what the app never uses: local symbol names in the libraries, and Sparkle's Intel code and
+headers. That saves about 7 MB and doesn't change any code that runs.
 The script refuses to run without the LGPL build unless `ALLOW_HOMEBREW_MPV=1` is set for a local-only test.
 
 ### Live TV plugin
