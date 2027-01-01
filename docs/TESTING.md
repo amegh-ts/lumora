@@ -1,6 +1,7 @@
 # Testing and debugging
 
-Three things check a change: unit tests, a playback test and the PR check. GitHub runs all of them on every pull request.
+Three things check a change: unit tests, a playback test and the PR check. GitHub runs the PR
+check with the unit tests on every pull request. Its machines can't draw video, so run the playback test yourself.
 
 ## Unit tests
 
@@ -24,6 +25,8 @@ Scripts/test-playback.sh          # or: Scripts/test-playback.sh opengl
 Makes short videos with ffmpeg (H.264, 10-bit HEVC with several tracks, AV1, VP9, MPEG-4, FLAC and two damaged files)
 and plays each one in the debug app, in the background and with an empty profile. It checks that files open, have the right
 size and tracks, and move forward, and that damaged files don't crash the app. It can't judge picture quality.
+
+With Homebrew's mpv, use `opengl`: Metal needs the patched mpv from `Scripts/build-deps.sh`.
 
 ## PR check
 

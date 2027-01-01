@@ -69,7 +69,7 @@ To try a code change:
 brew install mpv
 Scripts/fetch-sparkle.sh
 swift build
-.build/debug/Lumora
+LUMORA_RENDERER=opengl .build/debug/Lumora   # Metal needs the full build below
 ```
 
 To build the complete app and DMG, see [docs/BUILDING.md](docs/BUILDING.md).
