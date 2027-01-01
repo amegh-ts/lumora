@@ -35,6 +35,15 @@ Mention which of these helped when you report it, with the details from Media In
 
 It needs the Metal renderer and a video with a picture.
 
+### Live TV is missing
+
+It's a separate plugin since version 0.16. Install it in Settings › Plugins; your channel lists and favourites are kept.
+
+### Live TV won't install
+
+"Couldn't be downloaded" usually means no connection to GitHub. "Couldn't be verified" means the file wasn't the one
+Lumora published, so it was refused; try again on another network.
+
 ### A Live TV channel is unavailable
 
 Free channels often go offline or are blocked in some countries. Lumora only plays the lists you add and can't fix a

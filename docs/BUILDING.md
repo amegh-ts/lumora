@@ -63,7 +63,18 @@ Scripts/make-dmg.sh
 
 Builds `dist/Lumora.app`, copies every non-system dylib plus `Sparkle.framework` into
 `Contents/Frameworks`, rewrites load paths to `@rpath`, signs, and creates `dist/Lumora-<version>.dmg`.
+Before signing it removes what the app never uses: local symbol names in the libraries, and Sparkle's Intel code and
+headers. That saves about 7 MB and doesn't change any code that runs.
 The script refuses to run without the LGPL build unless `ALLOW_HOMEBREW_MPV=1` is set for a local-only test.
+
+### Live TV plugin
+
+```bash
+Scripts/make-plugin.sh
+```
+
+Writes `dist/LumoraLiveTV.dylib` and `LumoraLiveTV.dylib.sig`, signed with the update key. Both go on the release next
+to the DMG, because each app version downloads the plugin from its own release. `SKIP_SIGNATURE=1` builds without the key.
 
 ### Signing and notarization
 
@@ -112,7 +123,7 @@ Two GitHub Actions workflows:
 | Workflow | Runs on | What it does |
 |---|---|---|
 | **PR check** (`.github/workflows/pr-check.yml`) | every pull request | `Scripts/pr-check.sh`: swift-format lint, plist/entitlement validity, script syntax, release metadata (version bump, build number, `release-notes/X.Y.Z.md`, tag not taken) and a debug compile against Homebrew libmpv. No app or DMG build — a few minutes. |
-| **Release** (`.github/workflows/release.yml`) | push to `main` (i.e. after a merge) | Builds the LGPL libraries (cached), the app and the DMG. If the version in `Resources/Info.plist` has no tag yet, signs the update feed with the `SPARKLE_PRIVATE_KEY` secret (`release` environment) and publishes GitHub release `vX.Y.Z` with the notes, DMG and `appcast.xml`. Otherwise it only builds. |
+| **Release** (`.github/workflows/release.yml`) | push to `main` (i.e. after a merge) | Builds the LGPL libraries (cached), the app and the DMG. If the version in `Resources/Info.plist` has no tag yet, signs the update feed with the `SPARKLE_PRIVATE_KEY` secret (`release` environment) and publishes GitHub release `vX.Y.Z` with the notes, DMG, `appcast.xml` and the Live TV plugin. Otherwise it only builds. |
 
 Run the PR check locally before pushing:
 

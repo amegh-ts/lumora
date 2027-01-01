@@ -11,20 +11,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = SettingsStore.shared
         _ = LibraryStore.shared
         installMainMenu()
+        LiveTVPlugin.shared.loadInstalled()
         if controllers.isEmpty {
             _ = newController()
         }
         Self.activateApp()
         #if DEBUG
+            LiveTVPlugin.shared.runDebugSteps()
             DebugHarness.run { [weak self] urls in self?.activeController().open(urls) }
         #endif
         Updater.shared.start(settings: SettingsStore.shared)
+        LiveTVPlugin.shared.updateIfNeeded()
         // After the window is up: a crash report from last time, else the one-time offer to
         // become the default video player.
         if !DebugMode.background {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 CrashReporter.offerToSendPendingReport()
                 DefaultPlayer.offerIfFirstLaunch(in: self?.activeController().window)
+                LiveTVPlugin.shared.offerToPreviousUsers(on: self?.activeController().window)
             }
         }
     }

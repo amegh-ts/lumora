@@ -1,37 +1,3 @@
-import Foundation
-
-/// Timestamped event log for stream timing tests (DEBUG only, LUMORA_TIMELINE=1).
-enum DebugTimeline {
-    nonisolated(unsafe) static let start = Date()
-    static func log(_ event: String) {
-        #if DEBUG
-            guard ProcessInfo.processInfo.environment["LUMORA_TIMELINE"] != nil else { return }
-            print(String(format: "[time %6.2fs] ", Date().timeIntervalSince(start)) + event)
-            fflush(stdout)
-        #endif
-    }
-}
-
-/// Test-only switches. Always false in release builds.
-enum DebugMode {
-    /// LUMORA_KEEP_CONTROLS=1: never auto-hide the control bar (for screenshots).
-    static var keepControls: Bool {
-        #if DEBUG
-            return ProcessInfo.processInfo.environment["LUMORA_KEEP_CONTROLS"] != nil
-        #else
-            return false
-        #endif
-    }
-    /// LUMORA_BACKGROUND=1: never activate or bring windows forward, keep rendering while covered.
-    static var background: Bool {
-        #if DEBUG
-            return ProcessInfo.processInfo.environment["LUMORA_BACKGROUND"] != nil
-        #else
-            return false
-        #endif
-    }
-}
-
 #if DEBUG
     import AppKit
     import MediaPlayer
@@ -49,56 +15,6 @@ enum DebugMode {
                     print("[debug] crash report unreadable")
                 }
                 NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0.5)
-                return
-            }
-            // LUMORA_CHANNELS_TEST="url|/path/shot.png" → add a channel list (not saved), open the Live TV
-            // panel, print counts and save a picture of the player window.
-            // LUMORA_CHANNELS_PLAY="name" tunes to that channel; LUMORA_CHANNELS_STEPS=3 then presses
-            // channel up three times, 6 s apart.
-            if let entry = environment["LUMORA_CHANNELS_TEST"] {
-                let parts = entry.split(separator: "|").map(String.init)
-                if let url = URL(string: parts[0]) {
-                    ChannelStore.shared.loadIfNeeded()
-                    ChannelStore.shared.addSource(url: url, name: "iptv-org")
-                    let player = { NSApp.windows.compactMap { $0.contentViewController as? PlayerViewController }.first }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { player()?.setChannelPanel(visible: true) }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
-                        let store = ChannelStore.shared
-                        print("[debug] channels=\(store.all.count) numbered=\(store.all.compactMap { store.number(of: $0) }.count)")
-                        if let name = environment["LUMORA_CHANNELS_PLAY"], let channel = store.all.first(where: { $0.name.hasPrefix(name) }),
-                            let player = player()
-                        {
-                            player.liveTV.ring = store.all
-                            player.tune(to: channel)
-                            print("[debug] tuned \(channel.name) number=\(store.number(of: channel) ?? -1)")
-                        }
-                        let steps = Int(environment["LUMORA_CHANNELS_STEPS"] ?? "0") ?? 0
-                        for step in 0..<steps {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 6 * Double(step + 1)) {
-                                guard let player = player() else { return }
-                                player.stepChannel(1)
-                                print("[debug] step \(step + 1) → \(player.liveTV.current?.name ?? "-") skipped=\(player.liveTV.skipped)")
-                            }
-                        }
-                        let finish = 7 + 6 * Double(steps)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + finish) {
-                            if let player = player() {
-                                let engine = player.engine
-                                print(
-                                    "[debug] now \(player.liveTV.current?.name ?? "-") playing=\(engine.isPlaying) live=\(engine.isLive) unavailable=\(store.unavailable.count) recent=\(store.recent.count)"
-                                )
-                                if parts.count > 1, let window = player.view.window, let frameView = window.contentView?.superview,
-                                    let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds)
-                                {
-                                    player.showChannelInfo()
-                                    frameView.cacheDisplay(in: frameView.bounds, to: rep)
-                                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: parts[1]))
-                                }
-                            }
-                            NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0.5)
-                        }
-                    }
-                }
                 return
             }
             // LUMORA_CONVERT_TEST="in|out" → convert with the first preset, printing progress.
@@ -194,33 +110,6 @@ enum DebugMode {
                     DispatchQueue.main.asyncAfter(deadline: .now() + end) {
                         let file = parts.count == 3 ? URL(fileURLWithPath: parts[2]) : nil
                         print("[debug] " + (player()?.debugPictureInPicture(start: false, frameFile: file) ?? "no player"))
-                    }
-                }
-            }
-            // LUMORA_PANEL_ALL=3 → at 3 s switch the Live TV panel to its All tab.
-            if let delay = environment["LUMORA_PANEL_ALL"].flatMap(Double.init) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                    NSApp.windows.compactMap { $0.contentViewController as? PlayerViewController }.first?.channelPanel.debugSelectAllTab()
-                }
-            }
-            // LUMORA_PANEL_STEPS="4:category:News,6:back,8:country:in" → drive the Live TV panel; a
-            // snapshot of the player window is saved per step to LUMORA_PANEL_SHOTS.
-            for entry in (environment["LUMORA_PANEL_STEPS"] ?? "").split(separator: ",") {
-                let parts = entry.split(separator: ":", maxSplits: 1).map(String.init)
-                guard parts.count == 2, let delay = Double(parts[0]) else { continue }
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                    guard let player = NSApp.windows.compactMap({ $0.contentViewController as? PlayerViewController }).first else { return }
-                    let result = player.channelPanel.debugStep(parts[1])
-                    print("[debug] panel \(parts[1]) → \(result) watching=\(player.liveTV.current?.name ?? "-")")
-                    if let folder = environment["LUMORA_PANEL_SHOTS"] {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                            guard let frameView = player.view.window?.contentView?.superview,
-                                let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds)
-                            else { return }
-                            frameView.cacheDisplay(in: frameView.bounds, to: rep)
-                            let name = parts[1].replacingOccurrences(of: ":", with: "-")
-                            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(parts[0])-\(name).png"))
-                        }
                     }
                 }
             }
@@ -337,7 +226,7 @@ enum DebugMode {
                 NSApp.appearance = NSAppearance(named: appearance == "light" ? .aqua : .darkAqua)
             }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let titles = ["General", "Video", "Audio", "Subtitles", "Network", "Advanced"]
+            let titles = ["General", "Video", "Audio", "Subtitles", "Tools", "Plugins", "Advanced"]
             for (index, title) in titles.enumerated() {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1 + Double(index) * 0.9) {
                     SettingsWindowController.shared.show(pane: title)

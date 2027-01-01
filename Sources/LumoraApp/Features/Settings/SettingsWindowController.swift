@@ -26,6 +26,7 @@ final class SettingsWindowController: NSWindowController {
             ("Audio", "speaker.wave.2", SettingsPanes.audio),
             ("Subtitles", "captions.bubble", SettingsPanes.subtitles),
             ("Tools", "wrench.adjustable", SettingsPanes.network),
+            ("Plugins", "puzzlepiece.extension", SettingsPanes.plugins),
             ("Advanced", "wrench.and.screwdriver", SettingsPanes.advanced)
         ]
         for (title, symbol, build) in panes {
@@ -438,6 +439,46 @@ enum SettingsPanes {
                         })
                 ]
             )
+        ]
+    }
+
+    // MARK: Plugins
+
+    static func plugins() -> [NSView] {
+        let plugin = LiveTVPlugin.shared
+        let status = Form.valueLabel("")
+        let message = Form.valueLabel("")
+        message.alignment = .left
+        message.lineBreakMode = .byWordWrapping
+        message.maximumNumberOfLines = 3
+        message.preferredMaxLayoutWidth = 480
+        var button: NSButton?
+        let update: @MainActor @Sendable () -> Void = { [weak message] in
+            status.stringValue = plugin.isBusy ? "Installing…" : plugin.isInstalled ? "✓ Installed" : "Not installed"
+            button?.title = plugin.isInstalled ? "Remove" : "Install"
+            button?.isEnabled = !plugin.isBusy
+            message?.stringValue = plugin.lastError ?? ""
+            message?.isHidden = plugin.lastError == nil
+        }
+        let action = Form.button("Install") {
+            if plugin.isInstalled {
+                plugin.remove()
+            } else {
+                plugin.install()
+            }
+        }
+        button = action
+        update()
+        status.trackNotification(.lumoraLiveTVChanged, update)
+        return [
+            Form.section(
+                "Live TV",
+                footnote:
+                    "Adds a TV panel for channel lists (M3U) that you choose. A small download from Lumora's GitHub page, checked before it runs. Removing it keeps your lists and favourites.",
+                rows: [
+                    Form.row("Live TV", detail: "Channel lists, favourites and channel switching.", control: Form.hStack([status, action]))
+                ]),
+            message
         ]
     }
 

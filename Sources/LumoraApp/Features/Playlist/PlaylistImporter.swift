@@ -14,6 +14,32 @@ enum PlaylistImporter {
     /// av://…) could make mpv generate or read data the user never chose, so it's dropped.
     static let allowedSchemes: Set<String> = ["http", "https", "rtsp", "rtsps", "rtmp", "rtmps", "mms", "ftp", "smb", "udp", "rtp", "srt"]
 
+    /// A playable link from typed text: adds https:// to "youtube.com/…"-style input and accepts
+    /// only the network schemes Lumora plays.
+    static func normalizedLink(_ text: String) -> URL? {
+        var candidate = text
+        if !candidate.contains("://"), candidate.contains("."), !candidate.contains(" ") {
+            candidate = "https://" + candidate
+        }
+        guard let url = URL(string: candidate), let scheme = url.scheme?.lowercased(), url.host?.isEmpty == false,
+            allowedSchemes.contains(scheme)
+        else { return nil }
+        return url
+    }
+
+    /// The text of a web channel list, or nil when the link is a single stream (an HLS playlist,
+    /// which plays directly), has fewer than two entries or can't be read.
+    static func downloadChannelList(_ url: URL) async -> Data? {
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.setValue("Lumora", forHTTPHeaderField: "User-Agent")
+        guard case .success(let data) = await CappedDownload.data(for: request, maxBytes: 40 * 1024 * 1024) else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
+            let isStream = ["#EXT-X-TARGETDURATION", "#EXT-X-STREAM-INF", "#EXT-X-MEDIA-SEQUENCE"].contains { text.contains($0) }
+            return !isStream && text.components(separatedBy: "#EXTINF:").count > 2 ? data : nil
+        }.value
+    }
+
     // MARK: Files
 
     /// Entries of a local playlist file, or nil when the file isn't a list of media (an HLS

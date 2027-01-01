@@ -169,7 +169,7 @@ final class ControlsOverlay: NSView {
         nextButton.isHidden = channelMode ? false : (width < 600 || !hasNeighbours)
         backButton.isHidden = channelMode && width < 600
         forwardButton.isHidden = channelMode && width < 600
-        channelsButton.isHidden = width < 480
+        channelsButton.isHidden = width < 480 || !liveTVAvailable
         pipButton.isHidden = width < 640 || !pipAvailable
         volumeSlider.isHidden = width < 520
         speedButton.isHidden = width < 460
@@ -286,6 +286,11 @@ final class ControlsOverlay: NSView {
         guard available != pipAvailable else { return }
         pipAvailable = available
         needsLayout = true
+    }
+
+    /// The Live TV button shows only while the plugin is installed.
+    var liveTVAvailable = false {
+        didSet { needsLayout = true }
     }
 
     func setChannelsButtonActive(_ active: Bool) {

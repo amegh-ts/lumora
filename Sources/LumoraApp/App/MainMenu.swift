@@ -133,7 +133,7 @@ enum MainMenuBuilder {
         add(file, "New Player Window", #selector(AppDelegate.newPlayerWindow(_:)), "n", symbol: "macwindow.badge.plus")
         add(file, "Open…", #selector(AppDelegate.openDocument(_:)), "o", symbol: "folder")
         add(file, "Open URL…", #selector(AppDelegate.openNetworkStream(_:)), "u", symbol: "link")
-        add(file, "Add Channel List…", #selector(AppDelegate.addChannelList(_:)), symbol: "tv.and.mediabox")
+        add(file, "Add Channel List…", #selector(AppDelegate.addChannelList(_:)), symbol: "tv.and.mediabox").tag = liveTVTag
         let recent = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
         let recentMenu = NSMenu(title: "Open Recent")
         let recentFiller = RecentMenuFiller(open: openRecent)
@@ -181,12 +181,14 @@ enum MainMenuBuilder {
         add(playback, "Previous Item", #selector(PlayerViewController.previousItem(_:)), left, [.command], symbol: "backward.end")
         dynamic(playback, "Repeat", .repeatMode)
         add(playback, "Shuffle", #selector(PlayerViewController.toggleShuffle(_:)), symbol: "shuffle")
-        playback.addItem(.separator())
-        add(playback, "Channel Up", #selector(PlayerViewController.channelUp(_:)), up, [.command], symbol: "chevron.up")
-        add(playback, "Channel Down", #selector(PlayerViewController.channelDown(_:)), down, [.command], symbol: "chevron.down")
-        add(playback, "Previous Channel", #selector(PlayerViewController.previousChannel(_:)), symbol: "arrow.uturn.backward")
-        add(playback, "Add Channel to Favourites", #selector(PlayerViewController.toggleCurrentFavourite(_:)), "d", symbol: "star")
-        add(playback, "Channel Info", #selector(PlayerViewController.showChannelInfo(_:)), symbol: "info.circle")
+        let channelSeparator = NSMenuItem.separator()
+        channelSeparator.tag = liveTVTag
+        playback.addItem(channelSeparator)
+        add(playback, "Channel Up", #selector(PlayerViewController.channelUp(_:)), up, [.command], symbol: "chevron.up").tag = liveTVTag
+        add(playback, "Channel Down", #selector(PlayerViewController.channelDown(_:)), down, [.command], symbol: "chevron.down").tag = liveTVTag
+        add(playback, "Previous Channel", #selector(PlayerViewController.previousChannel(_:)), symbol: "arrow.uturn.backward").tag = liveTVTag
+        add(playback, "Add Channel to Favourites", #selector(PlayerViewController.toggleCurrentFavourite(_:)), "d", symbol: "star").tag = liveTVTag
+        add(playback, "Channel Info", #selector(PlayerViewController.showChannelInfo(_:)), symbol: "info.circle").tag = liveTVTag
 
         let audio = submenu(main, "Audio")
         add(audio, "Volume Up", #selector(PlayerViewController.volumeUp(_:)), up, [], symbol: "speaker.plus")
@@ -257,7 +259,7 @@ enum MainMenuBuilder {
         add(window, "Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")
         add(window, "Zoom", #selector(NSWindow.performZoom(_:)))
         window.addItem(.separator())
-        add(window, "Live TV", #selector(PlayerViewController.toggleChannelPanel(_:)), "t", [.command, .shift], symbol: "tv.and.mediabox")
+        add(window, "Live TV", #selector(PlayerViewController.toggleChannelPanel(_:)), "t", [.command, .shift], symbol: "tv.and.mediabox").tag = liveTVTag
         add(window, "Media Info", #selector(PlayerViewController.showMediaInfo(_:)), "i", symbol: "info.circle")
         window.addItem(.separator())
         add(window, "Bring All to Front", #selector(NSApplication.arrangeInFront(_:)))
@@ -270,6 +272,16 @@ enum MainMenuBuilder {
         NSApp.helpMenu = help
 
         return main
+    }
+
+    private static let liveTVTag = 7001
+
+    /// Live TV commands appear only while the plugin is installed; hidden items ignore their keys.
+    static func setLiveTV(visible: Bool, in menu: NSMenu?) {
+        for item in menu?.items ?? [] {
+            if item.tag == liveTVTag { item.isHidden = !visible }
+            setLiveTV(visible: visible, in: item.submenu)
+        }
     }
 
     private static func submenu(_ parent: NSMenu, _ title: String) -> NSMenu {

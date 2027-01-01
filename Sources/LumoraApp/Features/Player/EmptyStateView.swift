@@ -5,6 +5,7 @@ final class EmptyStateView: NSView {
     var onOpenFile: (() -> Void)?
     var onOpenURL: (() -> Void)?
     var onOpenRecent: ((URL) -> Void)?
+    var onOpenLiveTV: (() -> Void)?
 
     private let iconView = NSImageView()
     private let titleLabel = HUD.label(size: 22, weight: .semibold)
@@ -14,6 +15,7 @@ final class EmptyStateView: NSView {
     private let recentHeader = HUD.label(size: 11, weight: .semibold, color: HUD.secondaryText)
     private let errorCard = NSView()
     private let hintLabel = HUD.label(size: 11, color: HUD.secondaryText.withAlphaComponent(0.8))
+    private let liveTVButton = NSButton(title: "Live TV", target: nil, action: nil)
     private var isDropTarget = false {
         didSet { needsDisplay = true }
     }
@@ -82,10 +84,18 @@ final class EmptyStateView: NSView {
         let urlButton = NSButton(title: "Open URL…", target: self, action: #selector(openURL))
         urlButton.bezelStyle = .rounded
         urlButton.controlSize = .large
-        let buttons = NSStackView(views: [openButton, urlButton])
-        hintLabel.stringValue = "⌘O Open   ·   ⌘U Link   ·   ⌘/ Shortcuts"
+        liveTVButton.target = self
+        liveTVButton.action = #selector(openLiveTV)
+        liveTVButton.bezelStyle = .rounded
+        liveTVButton.controlSize = .large
+        liveTVButton.image = NSImage(systemSymbolName: "tv", accessibilityDescription: nil)
+        liveTVButton.imagePosition = .imageLeading
+        let buttons = NSStackView(views: [openButton, urlButton, liveTVButton])
+        setLiveTV(available: false)
         hintLabel.alignment = .center
         buttons.spacing = 10
+        // Hugs its buttons, so the row stays centred when Live TV is installed or removed.
+        buttons.setHuggingPriority(.required, for: .horizontal)
 
         recentHeader.stringValue = "CONTINUE WATCHING"
         recentStack.orientation = .vertical
@@ -116,6 +126,13 @@ final class EmptyStateView: NSView {
             trailing,
             errorCard.widthAnchor.constraint(lessThanOrEqualToConstant: 480)
         ])
+    }
+
+    /// Live TV gets its own button here once its plugin is installed.
+    func setLiveTV(available: Bool) {
+        liveTVButton.isHidden = !available
+        let hints = ["⌘O Open", "⌘U Link"] + (available ? ["⇧⌘T Live TV"] : []) + ["⌘/ Shortcuts"]
+        hintLabel.stringValue = hints.joined(separator: "   ·   ")
     }
 
     func setError(_ message: String?) {
@@ -159,6 +176,10 @@ final class EmptyStateView: NSView {
 
     @objc private func openFile() {
         onOpenFile?()
+    }
+
+    @objc private func openLiveTV() {
+        onOpenLiveTV?()
     }
 
     @objc private func openURL() {

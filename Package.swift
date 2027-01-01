@@ -14,16 +14,24 @@ let package = Package(
     name: "Lumora",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "Lumora", targets: ["LumoraApp"])
+        .executable(name: "Lumora", targets: ["LumoraApp"]),
+        // Live TV, downloaded separately by people who want it (Settings › Plugins).
+        .library(name: "LumoraLiveTV", type: .dynamic, targets: ["LumoraLiveTV"])
     ],
     targets: [
         .systemLibrary(
             name: "CMPV",
             path: "Sources/CMPV"
         ),
+        .target(name: "LumoraPluginAPI", path: "Sources/LumoraPluginAPI"),
+        .target(
+            name: "LumoraLiveTV",
+            dependencies: ["LumoraPluginAPI"],
+            path: "Sources/LumoraLiveTV"
+        ),
         .executableTarget(
             name: "LumoraApp",
-            dependencies: ["CMPV"],
+            dependencies: ["CMPV", "LumoraPluginAPI"],
             path: "Sources/LumoraApp",
             swiftSettings: [
                 .unsafeFlags([

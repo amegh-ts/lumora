@@ -87,7 +87,6 @@ final class KeyboardShortcutsWindowController: NSWindowController, NSSearchField
                 Shortcut(keys: ["⌘U"], action: "Open URL"),
                 Shortcut(keys: ["⌘N"], action: "New player window"),
                 Shortcut(keys: ["⇧⌘L"], action: "Library"),
-                Shortcut(keys: ["⇧⌘T"], action: "Live TV panel"),
                 Shortcut(keys: ["⌘,"], action: "Settings"),
                 Shortcut(keys: ["⌘/"], action: "Keyboard shortcuts")
             ]),
@@ -219,7 +218,8 @@ final class KeyboardShortcutsWindowController: NSWindowController, NSSearchField
     private func render(filter: String) {
         columns.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let query = filter.trimmingCharacters(in: .whitespaces).lowercased()
-        let groups = Self.groups.compactMap { group -> Group? in
+        let installed = LiveTVPlugin.shared.isInstalled
+        let groups = Self.groups.filter { installed || $0.title != "Live TV" }.compactMap { group -> Group? in
             guard !query.isEmpty else { return group }
             if group.title.lowercased().contains(query) { return group }
             let matches = group.shortcuts.filter {

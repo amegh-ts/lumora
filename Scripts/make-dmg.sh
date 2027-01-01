@@ -55,6 +55,24 @@ cat > "$APP/Contents/Resources/vulkan/icd.d/MoltenVK_icd.json" <<'JSON'
 }
 JSON
 
+step "Removing unused parts"
+# Local symbol names are only labels for debuggers: code, data and exported functions stay the same.
+for lib in "$APP"/Contents/Frameworks/*.dylib; do
+    strip -x "$lib" 2>/dev/null
+done
+# Sparkle ships for Intel too and includes headers; Lumora is arm64 only.
+SPARKLE_FILES="$APP/Contents/Frameworks/Sparkle.framework"
+for item in Headers PrivateHeaders Modules; do
+    rm -rf "${SPARKLE_FILES:?}/$item" "$SPARKLE_FILES/Versions/B/$item"
+done
+while read -r file; do
+    if [[ "$(lipo -archs "$file" 2>/dev/null)" == *" "* ]]; then
+        lipo "$file" -thin arm64 -output "$file.arm64"
+        chmod 755 "$file.arm64"
+        mv "$file.arm64" "$file"
+    fi
+done < <(find "$SPARKLE_FILES/Versions/B" -type f -perm +111)
+
 BINARY="$APP/Contents/MacOS/Lumora"
 while read -r rpath; do
     case "$rpath" in
