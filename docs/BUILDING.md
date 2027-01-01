@@ -70,7 +70,7 @@ The script refuses to run without the LGPL build unless `ALLOW_HOMEBREW_MPV=1` i
 ### Live TV plugin
 
 ```bash
-Scripts/make-plugin.sh
+Scripts/make-plugins.sh
 ```
 
 Writes `dist/LumoraLiveTV.dylib` and `LumoraLiveTV.dylib.sig`, signed with the update key. Both go on the release next
@@ -131,7 +131,7 @@ Run the PR check locally before pushing:
 Scripts/pr-check.sh
 ```
 
-Fix formatting with `swift format format -i -r Sources Package.swift`.
+Fix formatting with `swift format format -i -r Sources Plugins Package.swift`.
 
 ### Shipping a release
 

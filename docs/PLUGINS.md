@@ -36,10 +36,12 @@ download and at every launch. A changed, unknown or outdated file is refused.
 
 ## For developers
 
+All plugins are in the [`Plugins`](../Plugins) folder, one folder each. Its [README](../Plugins/README.md) explains how to add one.
+
 Plugins from other people can't be loaded by the released app. To add to Live TV, or suggest a new plugin, open an issue
 or a pull request.
 
-- Code: `Sources/LumoraLiveTV`. The contract with the app: `Sources/LumoraPluginAPI/include/LumoraPluginAPI.h`.
+- Code: `Plugins/LiveTV`. The contract with the app: `Plugins/API/include/LumoraPluginAPI.h`.
 - Try a local build:
 
   ```bash

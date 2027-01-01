@@ -33,8 +33,8 @@ Shared by all windows: SettingsStore, LibraryStore, LiveTVPlugin, ThumbnailServi
 | `.../Features/Subtitles`, `.../Features/Network` | Subtitle files, OpenSubtitles |
 | `.../Features/Settings`, `.../Features/Converter`, `.../Features/Thumbnails`, `.../Features/Updates`, `.../Features/Help` | One feature each |
 | `.../Support` | File locations, Keychain, crash reports, size-capped downloads, debug switches |
-| `Sources/LumoraPluginAPI` | Objective-C header: the contract between app and plugin |
-| `Sources/LumoraLiveTV` | The Live TV plugin: list parsing, storage, panel, banner, logos, tuning |
+| `Plugins/API` | Objective-C header: the contract between app and plugin |
+| `Plugins/LiveTV` | The Live TV plugin: list parsing, storage, panel, banner, logos, tuning |
 | `Resources` | `Info.plist`, entitlements |
 | `Scripts` | Library builds, packaging, checks |
 
@@ -97,7 +97,7 @@ Live TV is a separate library, `LumoraLiveTV.dylib`, which people install from S
 
 - App and plugin talk only through the Objective-C protocols in `LumoraPluginAPI.h`, and share no Swift code at run
   time. Raise `LUMORA_PLUGIN_API_VERSION` when you change or remove something there; the app refuses other versions.
-- Helpers both need are symlinked in `Sources/LumoraLiveTV/Shared`, so each side compiles its own copy.
+- Helpers both need are symlinked in `Plugins/LiveTV/Shared`, so each side compiles its own copy.
 - Each release carries the plugin and its signature, made with the app update key. `LiveTVPlugin` checks the signature
   after the download and again at every launch, before loading. It covers the version too: a download must match the app's
   version, and plugins older than `minimumVersion` never load.

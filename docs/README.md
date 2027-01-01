@@ -13,6 +13,7 @@
 
 - [Contributing](../CONTRIBUTING.md): start here
 - [Architecture](ARCHITECTURE.md): how the code fits together
+- [Plugins folder](../Plugins/README.md): every plugin, and how to add one
 - [Testing and debugging](TESTING.md)
 - [Building, packaging and releasing](BUILDING.md)
 - [Security policy](../SECURITY.md)

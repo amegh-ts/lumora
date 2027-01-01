@@ -70,12 +70,12 @@ jobs:
       - name: Build app and DMG
         run: Scripts/make-dmg.sh
 
-      - name: Build Live TV plugin
+      - name: Build plugins
         env:
           SKIP_SIGNATURE: "1"
-        run: Scripts/make-plugin.sh
+        run: Scripts/make-plugins.sh
 
-      - name: Sign update feed and plugin
+      - name: Sign update feed and plugins
         if: steps.version.outputs.publish == 'true' && github.ref == 'refs/heads/main'
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
@@ -88,7 +88,7 @@ jobs:
           printf '%s' "$SPARKLE_PRIVATE_KEY" > "$KEY_FILE"
           trap 'rm -f "$KEY_FILE"' EXIT
           SPARKLE_KEY_FILE="$KEY_FILE" Scripts/make-appcast.sh
-          SPARKLE_KEY_FILE="$KEY_FILE" Scripts/make-plugin.sh
+          SPARKLE_KEY_FILE="$KEY_FILE" Scripts/make-plugins.sh
 
       - name: Publish GitHub release
         if: steps.version.outputs.publish == 'true' && github.ref == 'refs/heads/main'
@@ -108,7 +108,7 @@ jobs:
               --notes-file "$NOTES"
           fi
           gh release upload "v$VERSION" --clobber "dist/Lumora-$VERSION.dmg" dist/appcast.xml \
-            dist/LumoraLiveTV.dylib dist/LumoraLiveTV.dylib.sig
+            dist/Lumora*.dylib dist/Lumora*.dylib.sig
           gh release edit "v$VERSION" --draft=false --latest
 
       - name: Upload DMG (build only)
