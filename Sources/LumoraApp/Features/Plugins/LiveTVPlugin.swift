@@ -100,7 +100,7 @@ final class LiveTVPlugin {
     }
 
     /// The .sig file holds the version and the signature, one per line. What is signed is
-    /// "LumoraLiveTV <version>\n" followed by the library (Scripts/make-plugin.sh).
+    /// "LumoraLiveTV <version>\n" followed by the library (Scripts/make-plugins.sh).
     /// Returns the version, which can be trusted once the signature matches.
     nonisolated private static func verify(_ data: Data, signature: Data) throws -> String {
         let lines = String(decoding: signature, as: UTF8.self).split(whereSeparator: \.isNewline).map(String.init)

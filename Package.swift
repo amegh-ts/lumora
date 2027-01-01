@@ -23,11 +23,11 @@ let package = Package(
             name: "CMPV",
             path: "Sources/CMPV"
         ),
-        .target(name: "LumoraPluginAPI", path: "Sources/LumoraPluginAPI"),
+        .target(name: "LumoraPluginAPI", path: "Plugins/API"),
         .target(
             name: "LumoraLiveTV",
             dependencies: ["LumoraPluginAPI"],
-            path: "Sources/LumoraLiveTV"
+            path: "Plugins/LiveTV"
         ),
         .executableTarget(
             name: "LumoraApp",

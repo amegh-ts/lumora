@@ -17,8 +17,8 @@ step() { printf '\n==> %s\n' "$1"; }
 fail() { printf 'error: %s\n' "$1" >&2; FAILED=1; }
 
 step "Lint (swift-format)"
-if ! swift format lint --strict --recursive Sources Package.swift; then
-    fail "swift-format found issues — run: swift format format -i -r Sources Package.swift"
+if ! swift format lint --strict --recursive Sources Plugins Package.swift; then
+    fail "swift-format found issues — run: swift format format -i -r Sources Plugins Package.swift"
 fi
 
 step "Property lists"

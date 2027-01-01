@@ -29,6 +29,7 @@ swift build
 
 Full LGPL build and packaging: [docs/BUILDING.md](docs/BUILDING.md).
 Code layout and rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Plugins, and adding one: [Plugins/README.md](Plugins/README.md).
 Testing and debug switches: [docs/TESTING.md](docs/TESTING.md).
 
 Lumora uses AppKit only; SwiftUI views don't build with the command line tools.
@@ -40,7 +41,7 @@ Lumora uses AppKit only; SwiftUI views don't build with the command line tools.
 3. Format and check:
 
    ```bash
-   swift format format -i -r Sources Package.swift
+   swift format format -i -r Sources Plugins Package.swift
    Scripts/pr-check.sh origin/develop
    ```
 
