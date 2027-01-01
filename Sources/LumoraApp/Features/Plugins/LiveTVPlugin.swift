@@ -24,7 +24,7 @@ final class LiveTVPlugin {
 
     private static let fileName = "LumoraLiveTV.dylib"
     /// Oldest plugin that may load. Raise it when a release fixes a security problem in the plugin.
-    nonisolated private static let minimumVersion = "0.15.0"
+    nonisolated private static let minimumVersion = "0.16.0"
     /// Signed version of the installed file, read when it was verified.
     private var installedVersion: String?
     private static let offeredKey = "lumora.liveTV.offered"
