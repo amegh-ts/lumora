@@ -7,7 +7,8 @@ import LumoraPluginAPI
 ///
 /// The plugin is one library, published with each release next to its signature. It's signed with
 /// the same key as app updates and checked against the public key inside the app every time before
-/// it loads, so a changed or foreign file never runs.
+/// it loads, so a changed or foreign file never runs. The signature also covers the plugin's name
+/// and version, so an older plugin can't be passed off as the current one.
 @MainActor
 final class LiveTVPlugin {
     static let shared = LiveTVPlugin()
@@ -22,7 +23,10 @@ final class LiveTVPlugin {
     private var loaded: (any LumoraLiveTVPlugin)?
 
     private static let fileName = "LumoraLiveTV.dylib"
-    private static let versionKey = "lumora.liveTV.version"
+    /// Oldest plugin that may load. Raise it when a release fixes a security problem in the plugin.
+    nonisolated private static let minimumVersion = "0.15.0"
+    /// Signed version of the installed file, read when it was verified.
+    private var installedVersion: String?
     private static let offeredKey = "lumora.liveTV.offered"
     nonisolated private static let maxBytes = 20 * 1024 * 1024
     private static var file: URL { AppPaths.plugins.appendingPathComponent(fileName) }
@@ -34,6 +38,7 @@ final class LiveTVPlugin {
         case download
         case signature
         case incompatible
+        case outdated
         case notLoadable
         case disk
 
@@ -42,6 +47,7 @@ final class LiveTVPlugin {
             case .download: return "Live TV couldn't be downloaded. Check your internet connection and try again."
             case .signature: return "Live TV wasn't installed because the download couldn't be verified."
             case .incompatible: return "This Live TV plugin needs a different version of Lumora. Update Lumora and try again."
+            case .outdated: return "The installed Live TV plugin is too old to be used safely. Install it again."
             case .notLoadable: return "Live TV couldn't be started."
             case .disk: return "Live TV couldn't be saved on this Mac."
             }
@@ -66,7 +72,7 @@ final class LiveTVPlugin {
         #endif
         if FileManager.default.fileExists(atPath: Self.file.path) {
             do {
-                try Self.verify(Data(contentsOf: Self.file), signature: Data(contentsOf: Self.signatureFile))
+                installedVersion = try Self.verify(Data(contentsOf: Self.file), signature: Data(contentsOf: Self.signatureFile))
                 try activate(Self.file)
             } catch {
                 lastError = ((error as? PluginError) ?? .notLoadable).message
@@ -93,12 +99,17 @@ final class LiveTVPlugin {
         plugin = created
     }
 
-    nonisolated private static func verify(_ data: Data, signature: Data) throws {
-        let text = String(decoding: signature, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let encodedKey = Bundle.main.infoDictionary?["SUPublicEDKey"] as? String, let keyData = Data(base64Encoded: encodedKey),
-            let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData), let bytes = Data(base64Encoded: text),
-            key.isValidSignature(bytes, for: data)
+    /// The .sig file holds the version and the signature, one per line. What is signed is
+    /// "LumoraLiveTV <version>\n" followed by the library (Scripts/make-plugin.sh).
+    /// Returns the version, which can be trusted once the signature matches.
+    nonisolated private static func verify(_ data: Data, signature: Data) throws -> String {
+        let lines = String(decoding: signature, as: UTF8.self).split(whereSeparator: \.isNewline).map(String.init)
+        guard lines.count == 2, let encodedKey = Bundle.main.infoDictionary?["SUPublicEDKey"] as? String,
+            let keyData = Data(base64Encoded: encodedKey), let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
+            let bytes = Data(base64Encoded: lines[1]), key.isValidSignature(bytes, for: Data("LumoraLiveTV \(lines[0])\n".utf8) + data)
         else { throw PluginError.signature }
+        guard lines[0].compare(minimumVersion, options: .numeric) != .orderedAscending else { throw PluginError.outdated }
+        return lines[0]
     }
 
     private func changed() {
@@ -119,7 +130,8 @@ final class LiveTVPlugin {
         Task {
             do {
                 let (library, signature) = try await Self.download(version: version)
-                try Self.verify(library, signature: signature)
+                // A download must be this release's own plugin, not any validly signed one.
+                guard try Self.verify(library, signature: signature) == version else { throw PluginError.signature }
                 do {
                     try FileManager.default.createDirectory(at: AppPaths.plugins, withIntermediateDirectories: true)
                     // Atomic writes replace the file, so a copy that is already loaded stays intact.
@@ -129,7 +141,7 @@ final class LiveTVPlugin {
                     throw PluginError.disk
                 }
                 try activate(file)
-                UserDefaults.standard.set(version, forKey: Self.versionKey)
+                installedVersion = version
             } catch {
                 lastError = ((error as? PluginError) ?? .notLoadable).message
             }
@@ -159,7 +171,7 @@ final class LiveTVPlugin {
         lastError = nil
         try? FileManager.default.removeItem(at: Self.file)
         try? FileManager.default.removeItem(at: Self.signatureFile)
-        UserDefaults.standard.removeObject(forKey: Self.versionKey)
+        installedVersion = nil
         changed()
     }
 
@@ -168,7 +180,7 @@ final class LiveTVPlugin {
     func updateIfNeeded() {
         guard FileManager.default.fileExists(atPath: Self.file.path), !DebugMode.background, SettingsStore.shared.checkForUpdates,
             Bundle.main.bundleURL.pathExtension == "app",
-            UserDefaults.standard.string(forKey: Self.versionKey) != Self.appVersion
+            installedVersion != Self.appVersion
         else { return }
         install()
     }

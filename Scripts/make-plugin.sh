@@ -32,13 +32,18 @@ else
 fi
 codesign "${SIGN_FLAGS[@]}" "$OUT"
 
-# Last step: the signature covers the exact bytes people download.
+# Last step: the signature covers the plugin's name, version and exact bytes, so an older plugin can't
+# replace a newer one. The .sig file is the version and the signature, one per line.
 if [[ "${SKIP_SIGNATURE:-}" != "1" ]]; then
     KEY_ARGS=(--account lumora)
     if [[ -n "${SPARKLE_KEY_FILE:-}" ]]; then
         KEY_ARGS=(--ed-key-file "$SPARKLE_KEY_FILE")
     fi
-    "$ROOT/.build/deps/sparkle/bin/sign_update" "${KEY_ARGS[@]}" -p "$OUT" > "$OUT.sig"
-    [[ -s "$OUT.sig" ]] || { echo "error: the plugin could not be signed" >&2; exit 1; }
+    VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$ROOT/Resources/Info.plist")"
+    PAYLOAD="$(mktemp)"
+    trap 'rm -f "$PAYLOAD"' EXIT
+    { printf 'LumoraLiveTV %s\n' "$VERSION"; cat "$OUT"; } > "$PAYLOAD"
+    SIGNATURE="$("$ROOT/.build/deps/sparkle/bin/sign_update" "${KEY_ARGS[@]}" -p "$PAYLOAD")"
+    [[ -n "$SIGNATURE" ]] && printf '%s\n%s\n' "$VERSION" "$SIGNATURE" > "$OUT.sig" || { echo "error: the plugin could not be signed" >&2; exit 1; }
 fi
 printf 'Plugin: %s (%s)\n' "$OUT" "$(du -h "$OUT" | cut -f1)"

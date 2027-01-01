@@ -99,7 +99,8 @@ Live TV is a separate library, `LumoraLiveTV.dylib`, which people install from S
   time. Raise `LUMORA_PLUGIN_API_VERSION` when you change or remove something there; the app refuses other versions.
 - Helpers both need are symlinked in `Sources/LumoraLiveTV/Shared`, so each side compiles its own copy.
 - Each release carries the plugin and its signature, made with the app update key. `LiveTVPlugin` checks the signature
-  after the download and again at every launch, before loading.
+  after the download and again at every launch, before loading. It covers the version too: a download must match the app's
+  version, and plugins older than `minimumVersion` never load.
 - In the app, `PlayerViewController+LiveTV.swift` places the plugin's views and forwards menus and keys.
 
 ## Thumbnails
