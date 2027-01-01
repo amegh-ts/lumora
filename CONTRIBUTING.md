@@ -37,12 +37,14 @@ Lumora uses AppKit only; SwiftUI views don't build with the command line tools.
 ## Send a change
 
 1. Fork the repository and create a branch from `develop`.
-2. Keep the pull request to one topic, and update the docs if behavior changes.
+2. Keep the pull request to one topic, update the docs if behavior
+   changes, and add a test for logic you add or fix.
 3. Format and check:
 
    ```bash
-   swift format format -i -r Sources Plugins Package.swift
-   Scripts/pr-check.sh origin/develop
+   swift format format -i -r Sources Plugins Tests Package.swift
+   Scripts/pr-check.sh origin/develop   # includes the unit tests
+   Scripts/test-playback.sh             # for player changes; needs ffmpeg
    ```
 
 4. Open the pull request against **`develop`**, not `main`. For UI changes, add before and after screenshots.

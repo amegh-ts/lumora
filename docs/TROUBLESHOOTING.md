@@ -85,4 +85,4 @@ The LGPL FFmpeg contains only the filters Lumora uses. Add the new one to `FFMPE
 
 ### PR check: "swift-format found issues"
 
-Run `swift format format -i -r Sources Plugins Package.swift`.
+Run `swift format format -i -r Sources Plugins Tests Package.swift`.

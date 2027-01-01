@@ -49,6 +49,12 @@ let package = Package(
                 ]),
                 .linkedFramework("OpenGL")
             ]
+        ),
+        .testTarget(
+            name: "LumoraTests",
+            dependencies: ["LumoraApp", "LumoraLiveTV"],
+            path: "Tests/LumoraTests",
+            swiftSettings: [.unsafeFlags(["-Xcc", "-I\(mpvPrefix)/include", "-F", sparkleFrameworks])]
         )
     ]
 )
