@@ -131,7 +131,7 @@ Run the PR check locally before pushing:
 Scripts/pr-check.sh
 ```
 
-Fix formatting with `swift format format -i -r Sources Plugins Package.swift`.
+Fix formatting with `swift format format -i -r Sources Plugins Tests Package.swift`.
 
 ### Shipping a release
 

@@ -258,7 +258,7 @@ final class ChannelStore: ObservableObject {
         byKey = Dictionary(combined.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         // New channels get the next free number; existing ones keep theirs.
         var next = (numbers.values.max() ?? 0) + 1
-        var changed = false
+        var changed = moveKeysAfterCommaFix(combined)
         for channel in combined where numbers[channel.key] == nil {
             numbers[channel.key] = next
             next += 1
@@ -270,6 +270,23 @@ final class ChannelStore: ObservableObject {
         if changed {
             save()
         }
+    }
+
+    /// Keeps favourites, recents and numbers of channels whose name has a comma (see `keyBeforeCommaFix`).
+    private func moveKeysAfterCommaFix(_ channels: [Channel]) -> Bool {
+        // With a list still missing, an old key could belong to a channel that isn't loaded yet.
+        guard sources.allSatisfy({ channelsBySource[$0.id] != nil }) else { return false }
+        let moves = Channel.keysMovedByCommaFix(in: channels, stored: favourites.union(recent).union(numbers.keys))
+        guard !moves.isEmpty else { return false }
+        favourites = Set(favourites.map { moves[$0] ?? $0 })
+        var seen = Set<String>()
+        recent = recent.map { moves[$0] ?? $0 }.filter { seen.insert($0).inserted }
+        for (old, new) in moves {
+            if let number = numbers.removeValue(forKey: old), numbers[new] == nil {
+                numbers[new] = number
+            }
+        }
+        return true
     }
 
     /// 0.12.0 stored favourites and recents by stream link; move them to channel keys.

@@ -5,6 +5,7 @@
 #   3. shell and Python script syntax
 #   4. release metadata: version bump, build number, release notes, tag not taken
 #   5. compile check (debug) against Homebrew libmpv + Sparkle
+#   6. unit tests
 # Usage: Scripts/pr-check.sh [base-ref]   (default base: origin/main)
 set -euo pipefail
 
@@ -17,8 +18,8 @@ step() { printf '\n==> %s\n' "$1"; }
 fail() { printf 'error: %s\n' "$1" >&2; FAILED=1; }
 
 step "Lint (swift-format)"
-if ! swift format lint --strict --recursive Sources Plugins Package.swift; then
-    fail "swift-format found issues — run: swift format format -i -r Sources Plugins Package.swift"
+if ! swift format lint --strict --recursive Sources Plugins Tests Package.swift; then
+    fail "swift-format found issues — run: swift format format -i -r Sources Plugins Tests Package.swift"
 fi
 
 step "Property lists"
@@ -67,6 +68,14 @@ if ! swift build 2>&1 | tee .build/pr-check-build.log | grep -E "error:|Compilin
     true
 fi
 grep -q "error:" .build/pr-check-build.log && fail "swift build failed (see .build/pr-check-build.log)"
+
+step "Unit tests"
+if ! swift test > .build/pr-check-test.log 2>&1; then
+    grep -E "✘|↳|error:" .build/pr-check-test.log | head -40 >&2 || tail -20 .build/pr-check-test.log >&2
+    fail "unit tests failed (see .build/pr-check-test.log)"
+else
+    grep -E "Test run with" .build/pr-check-test.log || fail "no unit tests ran"
+fi
 
 if (( FAILED )); then
     printf '\nPR check failed.\n' >&2

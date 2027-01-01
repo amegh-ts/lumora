@@ -32,13 +32,13 @@ enum SubtitleService {
         )
     }
 
-    private static func sanitizedLanguage(_ language: String) -> String {
+    static func sanitizedLanguage(_ language: String) -> String {
         let lower = language.lowercased()
         let valid = lower.range(of: "^[a-z]{2,3}(-[a-z]{2,4})?$", options: .regularExpression) != nil
         return valid ? lower : "und"
     }
 
-    private static func sanitizedComponent(_ name: String) -> String {
+    static func sanitizedComponent(_ name: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " ._-()[]"))
         let mapped = String(name.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" })
         let collapsed = mapped.replacingOccurrences(of: "..", with: "_")

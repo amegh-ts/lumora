@@ -1,7 +1,32 @@
 # Testing and debugging
 
-There is no unit test target yet ([#13](https://github.com/amegh-ts/lumora/issues/13)). Changes are checked with the PR
-check, plus trying them in the app.
+Three things check a change: unit tests, a playback test and the PR check. GitHub runs the PR
+check with the unit tests on every pull request. Its machines can't draw video, so run the playback test yourself.
+
+## Unit tests
+
+```bash
+swift test
+```
+
+They are in `Tests/LumoraTests` and use Swift Testing, so no Xcode is needed. They cover playlists and shuffle, playlist
+and channel list files, which links may reach the player, stream quality, subtitle names, damaged library data, crash
+report privacy and plugin signatures. Tests must not use the shared stores (`LibraryStore.shared` and so on), which read
+your real data.
+
+A known bug is recorded with `withKnownIssue`. When you fix it, the test tells you to remove that wrapper.
+
+## Playback test
+
+```bash
+Scripts/test-playback.sh          # or: Scripts/test-playback.sh opengl
+```
+
+Makes short videos with ffmpeg (H.264, 10-bit HEVC with several tracks, AV1, VP9, MPEG-4, FLAC and two damaged files)
+and plays each one in the debug app, in the background and with an empty profile. It checks that files open, have the right
+size and tracks, and move forward, and that damaged files don't crash the app. It can't judge picture quality.
+
+With Homebrew's mpv, use `opengl`: Metal needs the patched mpv from `Scripts/build-deps.sh`.
 
 ## PR check
 
@@ -9,7 +34,7 @@ check, plus trying them in the app.
 Scripts/pr-check.sh origin/develop
 ```
 
-It lints formatting, validates property lists and scripts, checks release metadata and compiles a debug build. CI runs
+It lints formatting, validates property lists and scripts, checks release metadata, compiles a debug build and runs the unit tests. CI runs
 the same script.
 
 ## Trying a change

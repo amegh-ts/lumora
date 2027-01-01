@@ -24,7 +24,7 @@ final class LiveTVPlugin {
 
     private static let fileName = "LumoraLiveTV.dylib"
     /// Oldest plugin that may load. Raise it when a release fixes a security problem in the plugin.
-    nonisolated private static let minimumVersion = "0.16.0"
+    nonisolated static let minimumVersion = "0.16.0"
     /// Signed version of the installed file, read when it was verified.
     private var installedVersion: String?
     private static let offeredKey = "lumora.liveTV.offered"
@@ -34,7 +34,7 @@ final class LiveTVPlugin {
 
     private static var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
 
-    private enum PluginError: Error {
+    enum PluginError: Error {
         case download
         case signature
         case incompatible
@@ -102,9 +102,11 @@ final class LiveTVPlugin {
     /// The .sig file holds the version and the signature, one per line. What is signed is
     /// "LumoraLiveTV <version>\n" followed by the library (Scripts/make-plugins.sh).
     /// Returns the version, which can be trusted once the signature matches.
-    nonisolated private static func verify(_ data: Data, signature: Data) throws -> String {
+    nonisolated static func verify(
+        _ data: Data, signature: Data, publicKey: String? = Bundle.main.infoDictionary?["SUPublicEDKey"] as? String
+    ) throws -> String {
         let lines = String(decoding: signature, as: UTF8.self).split(whereSeparator: \.isNewline).map(String.init)
-        guard lines.count == 2, let encodedKey = Bundle.main.infoDictionary?["SUPublicEDKey"] as? String,
+        guard lines.count == 2, let encodedKey = publicKey,
             let keyData = Data(base64Encoded: encodedKey), let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
             let bytes = Data(base64Encoded: lines[1]), key.isValidSignature(bytes, for: Data("LumoraLiveTV \(lines[0])\n".utf8) + data)
         else { throw PluginError.signature }

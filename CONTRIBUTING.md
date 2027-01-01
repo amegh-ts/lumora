@@ -24,8 +24,11 @@ You need an Apple Silicon Mac on macOS 27 with the Swift 6 command line tools.
 brew install mpv            # enough for development; never shipped
 Scripts/fetch-sparkle.sh
 swift build
-.build/debug/Lumora
+LUMORA_RENDERER=opengl .build/debug/Lumora
 ```
+
+OpenGL is needed here because Homebrew's mpv can't draw with Metal inside Lumora's window. To work on the Metal
+renderer, run `Scripts/build-deps.sh` once; after that, leave `LUMORA_RENDERER` out.
 
 Full LGPL build and packaging: [docs/BUILDING.md](docs/BUILDING.md).
 Code layout and rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -37,12 +40,14 @@ Lumora uses AppKit only; SwiftUI views don't build with the command line tools.
 ## Send a change
 
 1. Fork the repository and create a branch from `develop`.
-2. Keep the pull request to one topic, and update the docs if behavior changes.
+2. Keep the pull request to one topic, update the docs if behavior
+   changes, and add a test for logic you add or fix.
 3. Format and check:
 
    ```bash
-   swift format format -i -r Sources Plugins Package.swift
-   Scripts/pr-check.sh origin/develop
+   swift format format -i -r Sources Plugins Tests Package.swift
+   Scripts/pr-check.sh origin/develop   # includes the unit tests
+   Scripts/test-playback.sh opengl      # for player changes; needs ffmpeg
    ```
 
 4. Open the pull request against **`develop`**, not `main`. For UI changes, add before and after screenshots.

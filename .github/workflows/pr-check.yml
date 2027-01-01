@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
       - name: Install libmpv for the compile check
         run: brew install mpv
-      - name: Lint, metadata and compile checks
+      - name: Lint, metadata, compile and unit tests
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
         run: Scripts/pr-check.sh "origin/$BASE_REF"
