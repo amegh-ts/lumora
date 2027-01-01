@@ -26,5 +26,6 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
         run: Scripts/pr-check.sh "origin/$BASE_REF"
+      # OpenGL: Homebrew's mpv lacks the patch that lets Metal draw in Lumora's window.
       - name: Playback test
-        run: Scripts/test-playback.sh metal
+        run: Scripts/test-playback.sh opengl
