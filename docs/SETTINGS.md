@@ -64,7 +64,7 @@ Neither tool is included. Install them with `brew install yt-dlp ffmpeg`.
 |---|---|
 | Live TV | Installs or removes the TV panel for channel lists. Removing it keeps your lists and favourites |
 
-A plugin is updated with the app while "Check for updates automatically" is on.
+More in [PLUGINS.md](PLUGINS.md). A plugin is updated with the app while "Check for updates automatically" is on.
 
 ## Advanced
 

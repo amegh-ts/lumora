@@ -5,6 +5,7 @@
 - [Features](FEATURES.md)
 - [Keyboard shortcuts](KEYBOARD_SHORTCUTS.md)
 - [Settings](SETTINGS.md)
+- [Plugins](PLUGINS.md): installing Live TV, and where plugins are kept
 - [Privacy](PRIVACY.md): what is stored, and when Lumora uses the network
 - [Troubleshooting](TROUBLESHOOTING.md)
 
